@@ -26,6 +26,20 @@ export default function PropertyDetails({
   const statusKey = liveProp.status === "available" ? "av" : "tk";
   const isAvailable = liveProp.status === "available";
   const hasContact = liveProp.contact && Object.values(liveProp.contact).some(Boolean);
+
+  const shareOnWhatsApp = () => {
+    const url = window.location.href;
+    const text = `Check out this home on HouseHunt Kenya:\n*${liveProp.title}*\n📍 Location: ${liveProp.location}\n💰 Rent: ${KES(liveProp.rent)}/mo\n\nView here: ${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  };
+
+  const scheduleViewingWhatsApp = () => {
+    const phone = liveProp.contact?.whatsapp || liveProp.contact?.phone;
+    if (!phone) return;
+    const cleanPhone = phone.replace(/[^0-9]/g, "");
+    const text = `Hello! I saw your listing for "${liveProp.title}" on HouseHunt Kenya and would like to schedule a physical viewing. What days and times work best for you?`;
+    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, "_blank");
+  };
   const submitAvailabilityReport = async event => {
     event.preventDefault();
     setReportSubmitting(true);
@@ -67,16 +81,57 @@ export default function PropertyDetails({
         </div>
       </div>
 
+      <div className="scam-shield-banner" role="note" aria-label="Security warning">
+        <div className="ssb-icon"><Icon name="shield" /></div>
+        <div className="ssb-text">
+          <strong>HouseHunt Kenya Safety Guarantee:</strong> Never send viewing fees, reservations, or security deposits via M-PESA before physically visiting the property and verifying the landlord or caretaker.
+        </div>
+      </div>
+
       <div className="pd-grid">
         <div className="pd-left">
           <div className="pd-section">
             <h3>Property overview</h3>
             <div className="mdets">
               <div className="mdet"><div className="mdet-l">Type</div><div className="mdet-v">{liveProp.type}</div></div>
-              <div className="mdet"><div className="mdet-l">Rent</div><div className="mdet-v" style={{ color: "var(--rust)" }}>{KES(liveProp.rent)}</div></div>
+              <div className="mdet"><div className="mdet-l">Rent</div><div className="mdet-v mdet-rent">{KES(liveProp.rent)}</div></div>
               <div className="mdet"><div className="mdet-l">Rooms</div><div className="mdet-v">{liveProp.rooms || "N/A"}</div></div>
             </div>
             <div className="tags">{liveProp.tags.map(t => <span key={t} className="tag">{t}</span>)}</div>
+          </div>
+
+          <div className="pd-section">
+            <h3>Living &amp; Utility Highlights</h3>
+            <div className="kenya-utility-grid">
+              <div className="kug-item">
+                <span className="kug-icon"><Icon name="checkCircle" /></span>
+                <div>
+                  <strong>Water Supply</strong>
+                  <span>{liveProp.tags?.some(t => /borehole/i.test(t)) ? "Borehole on-site + Storage" : "County Water + Storage Tanks"}</span>
+                </div>
+              </div>
+              <div className="kug-item">
+                <span className="kug-icon"><Icon name="zap" /></span>
+                <div>
+                  <strong>Electricity</strong>
+                  <span>{liveProp.tags?.some(t => /token|kplc/i.test(t)) ? "Individual KPLC Token Meter" : "Standard KPLC Meter"}</span>
+                </div>
+              </div>
+              <div className="kug-item">
+                <span className="kug-icon"><Icon name="wifi" /></span>
+                <div>
+                  <strong>Internet Connectivity</strong>
+                  <span>{liveProp.tags?.some(t => /wifi|fibre/i.test(t)) ? "Safaricom / Zuku Fibre Ready" : "4G/5G Wireless Coverage"}</span>
+                </div>
+              </div>
+              <div className="kug-item">
+                <span className="kug-icon"><Icon name="shield" /></span>
+                <div>
+                  <strong>Premises Security</strong>
+                  <span>{liveProp.tags?.some(t => /security|cctv|guard/i.test(t)) ? "24/7 Guard & Perimeter Wall" : "Secure Gated Compound"}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="pd-section">
@@ -99,7 +154,8 @@ export default function PropertyDetails({
         <aside className="pd-right">
           <div className="pd-action-panel">
             <button className="bp detail-back" type="button" onClick={closeModal}>← Back to listings</button>
-            <button className="bghost" type="button" onClick={() => onShare(liveProp)}><Icon name="share" /> Share listing</button>
+            <button className="bghost" type="button" onClick={() => onShare(liveProp)}><Icon name="share" /> Share link</button>
+            <button className="bghost whatsapp-share-btn" type="button" onClick={shareOnWhatsApp}><Icon name="whatsapp" /> Share via WhatsApp</button>
             {!user && <button className="bghost" type="button" onClick={() => { closeModal(); setAuthModal("tenant"); }}>Login to unlock</button>}
           </div>
 
@@ -125,7 +181,7 @@ export default function PropertyDetails({
           )}
 
           {user?.role === "tenant" && canBook && (
-            <div className="pd-action-panel" style={{ marginTop: "1rem" }}>
+            <div className="pd-action-panel booking-action-panel">
               <button className="bp" type="button" onClick={onBookRequest}><Icon name="calendar" /> Request booking</button>
             </div>
           )}
@@ -167,6 +223,15 @@ export default function PropertyDetails({
 
           {((user?.role === "tenant" && isUnlocked(liveProp.id)) || user?.role !== "tenant") && hasContact && (
             <div className="mcbox">
+              <div className="viewing-schedule-cta">
+                <button
+                  type="button"
+                  className="bp whatsapp-schedule-button"
+                  onClick={scheduleViewingWhatsApp}
+                >
+                  <Icon name="whatsapp" /> Schedule Viewing via WhatsApp
+                </button>
+              </div>
               <h4>Contact the landlord</h4>
               <div className="cgrid">
                 {liveProp.contact.phone && <a className="citem" href={`tel:${liveProp.contact.phone}`}><Icon name="phone" /> {liveProp.contact.phone}</a>}
@@ -174,11 +239,11 @@ export default function PropertyDetails({
                 {liveProp.contact.whatsapp && <a className="citem" href={`https://wa.me/${liveProp.contact.whatsapp}`} target="_blank" rel="noreferrer"><Icon name="message" /> WhatsApp</a>}
               </div>
               <div className="srow">
-                {liveProp.contact.whatsapp && <a className="sbtn sb-wa" href={`https://wa.me/${liveProp.contact.whatsapp}`} target="_blank" rel="noreferrer"><Icon name="message" /> WhatsApp</a>}
-                {liveProp.contact.ig && <a className="sbtn sb-ig" href={`https://instagram.com/${liveProp.contact.ig}`} target="_blank" rel="noreferrer"><Icon name="camera" /> Instagram</a>}
-                {liveProp.contact.fb && <a className="sbtn sb-fb" href={`https://facebook.com/${liveProp.contact.fb}`} target="_blank" rel="noreferrer"><Icon name="users" /> Facebook</a>}
-                {liveProp.contact.tt && <a className="sbtn sb-tt" href={`https://tiktok.com/@${liveProp.contact.tt}`} target="_blank" rel="noreferrer"><Icon name="message" /> TikTok</a>}
-                {liveProp.contact.tw && <a className="sbtn sb-tw" href={`https://twitter.com/${liveProp.contact.tw}`} target="_blank" rel="noreferrer">𝕏 Twitter</a>}
+                {liveProp.contact.whatsapp && <a className="sbtn sb-wa" href={`https://wa.me/${liveProp.contact.whatsapp}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> WhatsApp</a>}
+                {liveProp.contact.ig && <a className="sbtn sb-ig" href={`https://instagram.com/${liveProp.contact.ig}`} target="_blank" rel="noreferrer"><Icon name="instagram" /> Instagram</a>}
+                {liveProp.contact.fb && <a className="sbtn sb-fb" href={`https://facebook.com/${liveProp.contact.fb}`} target="_blank" rel="noreferrer"><Icon name="facebook" /> Facebook</a>}
+                {liveProp.contact.tt && <a className="sbtn sb-tt" href={`https://tiktok.com/@${liveProp.contact.tt}`} target="_blank" rel="noreferrer"><Icon name="tiktok" /> TikTok</a>}
+                {liveProp.contact.tw && <a className="sbtn sb-tw" href={`https://twitter.com/${liveProp.contact.tw}`} target="_blank" rel="noreferrer"><Icon name="twitter" /> Twitter</a>}
               </div>
             </div>
           )}

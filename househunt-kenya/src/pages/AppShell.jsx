@@ -31,23 +31,17 @@ import { uploadPropertyMedia } from "../services/mediaUploadService";
 import { deleteUser, getUsers, updateUserStatus } from "../services/userService";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
-import Hero from "../components/layout/Hero";
-import SearchBar from "../components/layout/SearchBar";
-import PropertyGrid from "../components/property/PropertyGrid";
-import PropertyPagination from "../components/property/PropertyPagination";
 import PropertyGallery from "../components/property/PropertyGallery";
 import PropertyDetails from "../components/property/PropertyDetails";
 import SavedHomes from "../components/property/SavedHomes";
-import AdminActivityLog from "../components/admin/AdminActivityLog";
-import AdminAvailabilityReports from "../components/admin/AdminAvailabilityReports";
-import AdminListingQualityReview from "../components/admin/AdminListingQualityReview";
 import PropertyActions from "../components/property/PropertyActions";
 import NotFound from "./NotFound";
-import EmptyState from "../components/common/EmptyState";
 import Modal from "../components/common/Modal";
-import Pagination from "../components/common/Pagination";
 import Toast from "../components/common/Toast";
-import { formatAvailabilityConfirmation } from "../utils/availability";
+import Home from "./Home";
+import Tenant from "./Tenant";
+import Landlord from "./Landlord";
+import Admin from "./Admin";
 import "../styles/app.css";
 
 // ── MODERATION ────────────────────────────────────────────────────────────────
@@ -110,13 +104,6 @@ const externalDateLabel = value => {
   return Number.isNaN(date.getTime())
     ? "Unknown"
     : date.toLocaleDateString("en-KE", { dateStyle: "medium", timeZone: "UTC" });
-};
-const bookingLocation = location => {
-  if (typeof location === "string") return location;
-  if (!location || typeof location !== "object") return "";
-  return [location.estate, location.town, location.county]
-    .filter(part => typeof part === "string" && part.trim())
-    .join(", ");
 };
 const propertyTypeForApi = type => type === "House" || type === "Penthouse" ? "Apartment" : type === "Room" ? "Single Room" : type;
 const amenityOptions = [
@@ -186,15 +173,6 @@ const propertyPayload = (form, media) => {
   };
 };
 
-function PropertySkeletons() {
-  return <div className="pgrid" aria-label="Loading properties" aria-busy="true">
-    {[1, 2, 3].map(item => <div className="pcard skeleton-card" key={item}>
-      <div className="skeleton-block skeleton-thumb" />
-      <div className="skeleton-copy"><div className="skeleton-line wide" /><div className="skeleton-line" /><div className="skeleton-line short" /></div>
-    </div>)}
-  </div>;
-}
-
 function releaseMediaPreviews(media) {
   media.forEach(item => {
     if (item.file && item.url.startsWith("blob:")) URL.revokeObjectURL(item.url);
@@ -252,6 +230,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
     featureProperty: featurePropertyApi,
   } = useProperties({
     limit: user?.role === "admin" ? 100 : user?.role === "landlord" ? 50 : 12,
+    loadAll: user?.role === "admin",
     query: publicPropertyQuery,
   });
   const {
@@ -591,8 +570,6 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
   }, [adTab, loadAdminBookings, user?.role]);
 
   const msg = (m, k="ok") => { setToast({m,k}); setTimeout(()=>setToast(null),3000); };
-  const bookingStatusLabel = value => String(value || "PENDING").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
-  const bookingStatusTone = status => status === "PENDING" ? "sb-pd" : status === "APPROVED" ? "sb-av" : status === "REJECTED" ? "sb-fl" : status === "CANCELLED" ? "sb-bn" : "sb-tk";
   const updateSearch = value => { setSearch(value); setPropertyPage(1); };
   const updateBudget = value => { setBudget(value); setPropertyPage(1); };
   const updatePropertyType = value => { setPtype(value); setPropertyPage(1); };
@@ -1795,221 +1772,107 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       )}
 
       {announcementError && tab === "tenant" && (
-        <div className="form-error" role="alert" style={{ margin: "1rem auto", maxWidth: 920 }}>
+        <div className="form-error content-status-error" role="alert">
           Unable to load announcements: {announcementError}
         </div>
       )}
 
       {propertiesError && (
-        <div className="form-error" role="alert" style={{ margin: "1rem auto", maxWidth: 920 }}>
+        <div className="form-error content-status-error" role="alert">
           Unable to load properties: {propertiesError}
-          <button type="button" className="bghost" style={{ marginLeft: "0.75rem" }} onClick={() => refreshProperties()}>Retry</button>
+          <button type="button" className="bghost retry-inline-button" onClick={() => refreshProperties()}>Retry</button>
         </div>
       )}
-      {paymentConfigError && <div className="form-error" role="alert" style={{ margin: "1rem auto", maxWidth: 920 }}>Unable to load M-PESA pricing: {paymentConfigError}</div>}
-      {unlockedPropertiesError && user?.role === "tenant" && <div className="form-error" role="alert" style={{ margin: "1rem auto", maxWidth: 920 }}>Unable to load your unlocked properties: {unlockedPropertiesError}</div>}
+      {paymentConfigError && <div className="form-error content-status-error" role="alert">Unable to load M-PESA pricing: {paymentConfigError}</div>}
+      {unlockedPropertiesError && user?.role === "tenant" && <div className="form-error content-status-error" role="alert">Unable to load your unlocked properties: {unlockedPropertiesError}</div>}
       {propertyId && !propertiesLoading && !liveProp && !propertiesError && (
         <div className="page" role="alert"><div className="noresult"><h3>Property not found</h3><p>This listing is unavailable or no longer visible.</p></div></div>
       )}
 
       {/* ─── HOME ─── */}
-      {activeTab==="home" && <>
-        <Hero user={user} setTab={setTab} setAuthModal={setAuthModal} />
-        <div className="statsbar">
-          <div className="stitem"><span className="stnum">{propertiesLoading ? "…" : propertyPagination?.total ?? props.length}</span><span className="stlbl">Matching homes</span></div>
-          <div className="stitem"><span className="stnum">{propertiesLoading ? "…" : props.filter(p=>p.status==="available"&&p.approved!==false).length}</span><span className="stlbl">Available on this page</span></div>
-          <div className="stitem"><span className="stnum">KSh {Number(settings.unlockFee).toLocaleString()}</span><span className="stlbl">M-PESA contact unlock</span></div>
-          <div className="stitem"><span className="stnum">Free</span><span className="stlbl">To browse listings</span></div>
-        </div>
-        <div className="home-trust" aria-label="Why use HouseHunt Kenya">
-          <div className="trust-item"><Icon name="checkCircle" /><div><strong>Admin-reviewed listings</strong><span>Listings marked reviewed have passed admin approval</span></div></div>
-          <div className="trust-item"><Icon name="phone" /><div><strong>Contact landlords directly</strong><span>Unlock contact details when you find a home</span></div></div>
-          <div className="trust-item"><Icon name="creditCard" /><div><strong>Pay landlords directly</strong><span>Rent and deposits are arranged between tenant and landlord</span></div></div>
-        </div>
-        <div className="page">
-          <div className="home-search-head">
-            <div className="sh"><div className="shey">Browse homes</div><div className="shtt">Find your next home</div></div>
-            <button className="bghost" onClick={clearPropertyFilters}>Clear filters</button>
-          </div>
-          <SearchBar
-            search={search} setSearch={updateSearch}
-            budget={budget} setBudget={updateBudget}
-            ptype={ptype} setPtype={updatePropertyType}
-            county={county} setCounty={updateCounty}
-            town={town} setTown={updateTown}
-            bedrooms={bedrooms} setBedrooms={updateBedrooms}
-            amenities={amenities} toggleAmenity={updateAmenities}
-            sort={sort} setSort={updateSort}
-            onRemoveFilter={removePropertyFilter} onClearFilters={clearPropertyFilters}
-            onSearch={() => document.getElementById("home-results")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          />
-          {propertiesLoading && <PropertySkeletons />}
-          {!propertiesLoading && !propertiesError && <>
-            {featuredProps.length > 0 && <>
-              <div className="sh featured-heading"><div className="shey">Featured & Boosted</div><div className="shtt">A few places worth seeing</div></div>
-              <PropertyGrid className="pgrid featured-grid" properties={featuredProps} onView={openProperty} user={user} onDel={deleteProp} favorites={favorites} onToggleFavorite={toggleFavorite} />
-            </>}
-            <div id="home-results" className="home-results-head">
-              <div className="sh"><div className="shey">More listings</div><div className="shtt">Homes matching your search</div></div>
-              <span className="result-count">{propertyPagination?.total ?? filtered.length} {(propertyPagination?.total ?? filtered.length) === 1 ? "home" : "homes"}</span>
-            </div>
-            {remainingProps.length === 0
-              ? <div className="noresult"><h3>{filtered.length === 0 ? "No listings found" : "You are viewing all matching featured listings"}</h3><p>{filtered.length === 0 ? "Try adjusting your filters or clear the search to see all available homes." : "Try another search to discover more homes."}</p>{filtered.length === 0 && <button onClick={clearPropertyFilters}>Clear filters</button>}</div>
-              : <PropertyGrid properties={remainingProps} onView={openProperty} user={user} onDel={deleteProp} favorites={favorites} onToggleFavorite={toggleFavorite} />}
-            <PropertyPagination pagination={propertyPagination} loading={propertiesLoading} onPageChange={setPropertyPage} />
-          </>}
-        </div>
-      </>}
+      {activeTab === "home" && (
+        <Home
+          user={user}
+          setTab={setTab}
+          setAuthModal={setAuthModal}
+          propertiesLoading={propertiesLoading}
+          propertyPagination={propertyPagination}
+          props={props}
+          settings={settings}
+          clearPropertyFilters={clearPropertyFilters}
+          search={search}
+          updateSearch={updateSearch}
+          budget={budget}
+          updateBudget={updateBudget}
+          ptype={ptype}
+          updatePropertyType={updatePropertyType}
+          county={county}
+          updateCounty={updateCounty}
+          town={town}
+          updateTown={updateTown}
+          bedrooms={bedrooms}
+          updateBedrooms={updateBedrooms}
+          amenities={amenities}
+          updateAmenities={updateAmenities}
+          sort={sort}
+          updateSort={updateSort}
+          removePropertyFilter={removePropertyFilter}
+          propertiesError={propertiesError}
+          featuredProps={featuredProps}
+          openProperty={openProperty}
+          deleteProp={deleteProp}
+          favorites={favorites}
+          toggleFavorite={toggleFavorite}
+          filtered={filtered}
+          remainingProps={remainingProps}
+          setPropertyPage={setPropertyPage}
+        />
+      )}
 
       {/* ─── TENANT BROWSE ─── */}
-      {activeTab==="tenant" && (
-        <div className="page">
-          {!user && <div className="guestbanner"><p><strong><Icon name="unlock" /> Guest browsing.</strong> Browse homes freely. Login only when you want to unlock landlord contacts.</p><button className="bp" style={{fontSize:"0.78rem",padding:"7px 16px"}} onClick={()=>setAuthModal("tenant")}>Login / Sign Up Free</button></div>}
-          {user && (
-            <>
-              <div className="thdr">
-                <div>
-                  <div className="shey">Tenant Dashboard</div>
-                  <div className="shtt">Your home search, unlocks and latest activity</div>
-                </div>
-                <button className="bp" style={{height:"42px"}} onClick={clearPropertyFilters}>Clear filters</button>
-              </div>
-              <div className="tkpis">
-                <div className="tkpi">
-                  <div className="tkpi-label">Welcome back</div>
-                  <strong>{tenantFirstName}</strong>
-                  <div className="tkpi-note">Browse homes, unlock contacts, and move faster.</div>
-                </div>
-                <div className="tkpi">
-                  <div className="tkpi-label">Unlocked contacts</div>
-                  <strong>{tenantUnlockedProps.length}</strong>
-                  <div className="tkpi-note">{tenantUnlockedProps.length ? `${tenantUnlockedProps.length} listing${tenantUnlockedProps.length > 1 ? "s" : ""} unlocked` : "Unlock a listing to reveal contact details."}</div>
-                </div>
-                <div className="tkpi">
-                  <div className="tkpi-label">Homes matching filters</div>
-                  <strong>{propertyPagination?.total ?? filtered.length}</strong>
-                  <div className="tkpi-note">{filtered.filter(p=>p.status==="available").length} available on this page.</div>
-                </div>
-              </div>
-              {tenantUnlockedProps.length > 0 ? (
-                <div className="tunlock">
-                  <div className="tunlock-head">
-                    <div>
-                      <h3>Unlocked contacts</h3>
-                      <p>Review your unlocked homes and quickly jump back to landlord contact details.</p>
-                    </div>
-                    <div className="tunlock-meta">{KES(unlockedRent)} total rent</div>
-                  </div>
-                  <div className="tunlock-grid">
-                    {tenantUnlockedProps.map(p=>(
-                      <div key={p.id} className="tunlock-card">
-                        <div className="tunlock-title">{p.title}</div>
-                        <div className="tunlock-meta"><Icon name="mapPin" /> {p.location}</div>
-                        <div className="tunlock-short">{p.rooms} · {p.type}</div>
-                        <div className="tunlock-actions">
-                          <span className={`sbadge sb-${p.status==="available"?"av":"tk"}`}>{p.status==="available"?"Available":"Taken"}</span>
-                          <span className="tunlock-rent">{KES(p.rent)}/mo</span>
-                        </div>
-                        <button className="bp" style={{width:"100%",marginTop:"0.8rem"}} onClick={()=>openProperty(p)}>View Details</button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="tbanner">
-                    <strong>No unlocked contacts yet.</strong> Browse listings freely, then unlock landlord contact details with a one-time M-PESA payment.
-                </div>
-              )}
-
-              <div className="fcard" style={{marginTop:"1.5rem"}}>
-                <h3>My Bookings</h3>
-                <p className="sub">A request records interest. The listing stays available until the landlord confirms an arrangement and marks it taken. Rent and deposits are arranged directly with the landlord.</p>
-                {tenantLoading && <EmptyState role="status">Loading bookings…</EmptyState>}
-                {!tenantLoading && tenantError && <div className="form-error" role="alert">{tenantError}</div>}
-                {!tenantLoading && !tenantError && tenantBookings.length === 0 && (
-                  <EmptyState>No bookings yet.</EmptyState>
-                )}
-                {!tenantLoading && !tenantError && tenantBookings.length > 0 && (
-                  <div style={{display:"grid",gap:"0.85rem"}}>
-                    {tenantBookings.map(booking => (
-                      <div key={booking.id} className="arow" style={{borderLeft:"3px solid rgba(196,153,26,0.7)"}}>
-                        <div className="arow-icon" style={{background:"#B5451B"}}>{(booking.property?.title || "B").slice(0,1).toUpperCase()}</div>
-                        <div className="arow-info">
-                          <div className="arow-title">{booking.property?.title || "Property booking"}</div>
-                          <div className="arow-meta">📍 {bookingLocation(booking.property?.location) || "Location not available"} · Move-in {booking.moveInDate ? new Date(booking.moveInDate).toLocaleDateString("en-KE") : "N/A"} · {booking.leaseMonths || 0} month{(booking.leaseMonths || 0) === 1 ? "" : "s"}</div>
-                          <div className="booking-journey" aria-label={`Request status: ${bookingStatusLabel(booking.status)}`}>
-                            {["Request sent", "Landlord confirms & marks taken"].map((step, index) => {
-                              const activeStep = booking.status === "PENDING" ? 0
-                                : booking.status === "APPROVED" ? 1 : -1;
-                              return <span key={step} className={index <= activeStep ? "complete" : ""}>{step}</span>;
-                            })}
-                          </div>
-                          {booking.status === "APPROVED" && <div className="arow-meta">The listing is marked taken. Coordinate next steps directly with the landlord.</div>}
-                          {booking.terminationRequestStatus === "PENDING" && (
-                            <div className="arow-meta" role="status">
-                              Landlord requested early termination: {booking.terminationReason}
-                            </div>
-                          )}
-                          {booking.terminationRequestStatus === "DISPUTED" && (
-                            <div className="arow-meta" role="status">Your dispute is awaiting admin review. The tenancy remains active.</div>
-                          )}
-                          {booking.terminationRequestStatus === "RESOLVED" && booking.terminationResolution === "KEEP_ACTIVE" && (
-                            <div className="arow-meta">Admin reviewed the request; this tenancy remains active.</div>
-                          )}
-                          {["CANCELLED", "REJECTED", "COMPLETED"].includes(booking.status) && (
-                            <div className="arow-meta">
-                              {booking.status === "COMPLETED"
-                                ? "You’ve completed this tenancy."
-                                : booking.status === "CANCELLED"
-                                  ? "This request was cancelled."
-                                  : "This request wasn’t approved."}
-                            </div>
-                          )}
-                        </div>
-                        <div className="arow-acts">
-                          <span className={`sbadge ${bookingStatusTone(booking.status)}`}>{bookingStatusLabel(booking.status)}</span>
-                          {renderCompletionControls(booking)}
-                          {renderTerminationControls(booking)}
-                          {booking.status === "PENDING" && (
-                            <button className="bdel" onClick={()=>handleTenantCancelBooking(booking.id)}>Cancel</button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-            </>
-          )}
-          <div className="sh"><div className="shey">Browse listings</div><div className="shtt">Find Your Home</div></div>
-          <SearchBar
-            search={search} setSearch={updateSearch}
-            budget={budget} setBudget={updateBudget}
-            ptype={ptype} setPtype={updatePropertyType}
-            county={county} setCounty={updateCounty}
-            town={town} setTown={updateTown}
-            bedrooms={bedrooms} setBedrooms={updateBedrooms}
-            amenities={amenities} toggleAmenity={updateAmenities}
-            sort={sort} setSort={updateSort}
-            onRemoveFilter={removePropertyFilter} onClearFilters={clearPropertyFilters}
-          />
-          {propertiesLoading
-            ? <PropertySkeletons />
-            : propertiesError
-            ? <div className="form-error" role="alert">Unable to load tenant properties: {propertiesError} <button type="button" className="bghost" onClick={refreshProperties}>Retry</button></div>
-            : filtered.length===0
-            ? <div className="noresult"><h3>No listings found</h3><p>There are no homes matching these filters right now.</p><div className="empty-actions"><button onClick={clearPropertyFilters}>Clear filters</button><button onClick={() => { clearPropertyFilters(); setTab("home"); }}>Browse all homes</button></div></div>
-            : <PropertyGrid
-                properties={filtered}
-                onView={openProperty}
-                user={user}
-                onDel={deleteProp}
-                favorites={favorites}
-                onToggleFavorite={toggleFavorite}
-              />}
-          <PropertyPagination pagination={propertyPagination} loading={propertiesLoading} onPageChange={setPropertyPage} />
-        </div>
+      {activeTab === "tenant" && (
+        <Tenant
+          user={user}
+          setTab={setTab}
+          setAuthModal={setAuthModal}
+          tenantFirstName={tenantFirstName}
+          tenantUnlockedProps={tenantUnlockedProps}
+          unlockedRent={unlockedRent}
+          propertyPagination={propertyPagination}
+          filtered={filtered}
+          tenantLoading={tenantLoading}
+          tenantError={tenantError}
+          tenantBookings={tenantBookings}
+          renderCompletionControls={renderCompletionControls}
+          renderTerminationControls={renderTerminationControls}
+          handleTenantCancelBooking={handleTenantCancelBooking}
+          openProperty={openProperty}
+          search={search}
+          updateSearch={updateSearch}
+          budget={budget}
+          updateBudget={updateBudget}
+          ptype={ptype}
+          updatePropertyType={updatePropertyType}
+          county={county}
+          updateCounty={updateCounty}
+          town={town}
+          updateTown={updateTown}
+          bedrooms={bedrooms}
+          updateBedrooms={updateBedrooms}
+          amenities={amenities}
+          updateAmenities={updateAmenities}
+          sort={sort}
+          updateSort={updateSort}
+          removePropertyFilter={removePropertyFilter}
+          clearPropertyFilters={clearPropertyFilters}
+          propertiesLoading={propertiesLoading}
+          propertiesError={propertiesError}
+          refreshProperties={refreshProperties}
+          deleteProp={deleteProp}
+          favorites={favorites}
+          toggleFavorite={toggleFavorite}
+          setPropertyPage={setPropertyPage}
+        />
       )}
 
       {activeTab==="saved" && (
@@ -2028,804 +1891,150 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       )}
 
       {/* ─── LANDLORD DASHBOARD ─── */}
-          {activeTab==="landlord" && user?.role==="landlord" && propertiesLoading && props.length===0 && (
-            <div className="page"><PropertySkeletons /></div>
-          )}
-          {activeTab==="landlord" && user?.role==="landlord" && propertiesError && !propertiesLoading && props.length===0 && (
-            <div className="page"><div className="form-error" role="alert">Unable to load your listings: {propertiesError}<button type="button" className="bghost" style={{marginLeft:"0.75rem"}} onClick={refreshProperties}>Retry</button></div></div>
-          )}
-          {activeTab==="landlord" && user?.role==="landlord" && (!propertiesLoading || props.length>0) && (!propertiesError || props.length>0) && (
-        <div className="page">
-          <div className="sh"><div className="shey">Property Owner</div><div className="shtt">Landlord Dashboard</div></div>
-          <div className="ldashboard-top">
-            <div className="lhero-card">
-              <div>
-                <div className="lhero-title">Welcome back, {landFirstName}</div>
-                <p>Manage your portfolio, monitor listing performance, and keep tenant leads moving.</p>
-              </div>
-              <div className="lhero-actions">
-                <button type="button" className="bghost" onClick={()=>{setLdTab("listing");document.getElementById("landlord-dashboard-workspace")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Add a listing</button>
-                <button type="button" className="bghost" onClick={()=>document.getElementById("landlord-active-tenancies")?.scrollIntoView({behavior:"smooth",block:"start"})}>Review active tenancies</button>
-              </div>
-            </div>
-            <div className="lkpis">
-              <div className="lkpi"><span>{myProps.length}</span><strong>Listings</strong></div>
-              <div className="lkpi"><span className="lkpi-stat grn">{myAvailable.length}</span><strong>Available</strong></div>
-              <div className="lkpi"><span className="lkpi-stat red">{myTaken.length}</span><strong>Taken</strong></div>
-              <div className="lkpi"><span className="lkpi-stat amber">{myBoosted.length}</span><strong>Boosted</strong></div>
-              <div className="lkpi"><span className="lkpi-stat pd">{myPending.length}</span><strong>Pending Review</strong></div>
-            </div>
-          </div>
-
-          <section className="landlord-priority" aria-labelledby="landlord-priority-heading">
-            <div className="landlord-priority-heading">
-              <div>
-                <h3 id="landlord-priority-heading">Priority actions</h3>
-                <p>Stay current and make each listing easier for tenants to assess.</p>
-              </div>
-              <span>Availability check due every 30 days · Boost reminder within 7 days of expiry</span>
-            </div>
-            <div className="landlord-priority-grid">
-              <article className="landlord-priority-card">
-                <div className="landlord-priority-card-head">
-                  <div><h4>Availability checks</h4><strong>{myAvailabilityDue.length}</strong></div>
-                  <span aria-hidden="true">↻</span>
-                </div>
-                <p>Confirm available listings that have never been checked or are due for an update.</p>
-                {myAvailabilityDue.length > 0 ? (
-                  <ul>{myAvailabilityDue.slice(0, 3).map(property => (
-                    <li key={property.id}>
-                      <span>{property.title}</span>
-                      <button type="button" className="landlord-priority-link" onClick={()=>void confirmAvailability(property.id)} disabled={availabilityConfirmingId === property.id} aria-busy={availabilityConfirmingId === property.id}>
-                        {availabilityConfirmingId === property.id ? "Confirming…" : "Confirm"}
-                      </button>
-                    </li>
-                  ))}</ul>
-                ) : <p className="landlord-priority-empty">All approved available listings are up to date.</p>}
-                {myAvailabilityDue.length > 3 && <p className="landlord-priority-more">And {myAvailabilityDue.length - 3} more in My Listings.</p>}
-              </article>
-
-              <article className="landlord-priority-card">
-                <div className="landlord-priority-card-head">
-                  <div><h4>Complete listing details</h4><strong>{myListingsNeedingDetails.length}</strong></div>
-                  <span aria-hidden="true">✎</span>
-                </div>
-                <p>Listings with short descriptions, no photos, or no estate/neighbourhood details.</p>
-                {myListingsNeedingDetails.length > 0 ? (
-                  <ul>{myListingsNeedingDetails.slice(0, 3).map(({ property, missingDetails }) => (
-                    <li key={property.id}>
-                      <span>{property.title}<small>{missingDetails.join(" · ")}</small></span>
-                      <button type="button" className="landlord-priority-link" onClick={()=>{beginEditProperty(property);document.getElementById("landlord-dashboard-workspace")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Edit</button>
-                    </li>
-                  ))}</ul>
-                ) : <p className="landlord-priority-empty">Your listings have the key details tenants need.</p>}
-                {myListingsNeedingDetails.length > 3 && <p className="landlord-priority-more">And {myListingsNeedingDetails.length - 3} more in My Listings.</p>}
-              </article>
-
-              <article className="landlord-priority-card">
-                <div className="landlord-priority-card-head">
-                  <div><h4>Boosts ending soon</h4><strong>{myBoostsExpiring.length}</strong></div>
-                  <span aria-hidden="true">★</span>
-                </div>
-                <p>Review boosted listings with seven days or less remaining.</p>
-                {myBoostsExpiring.length > 0 ? (
-                  <ul>{myBoostsExpiring.slice(0, 3).map(property => (
-                    <li key={property.id}>
-                      <span>{property.title}<small>Ends {new Date(property.featuredUntil).toLocaleDateString("en-KE")}</small></span>
-                      <button type="button" className="landlord-priority-link" onClick={()=>void openPropertyPayment({type:"boost",propId:property.id})}>Renew</button>
-                    </li>
-                  ))}</ul>
-                ) : <p className="landlord-priority-empty">No boosts are ending in the next seven days.</p>}
-                {myBoostsExpiring.length > 3 && <p className="landlord-priority-more">And {myBoostsExpiring.length - 3} more in My Listings.</p>}
-              </article>
-            </div>
-          </section>
-
-          <div id="landlord-active-tenancies" className="fcard landlord-active-tenancies" style={{marginBottom:"1.5rem"}}>
-            <h3>Active Tenancies</h3>
-            <p className="sub">Manage confirmed tenancies here. Request early termination only when needed; the tenant can agree or ask an admin to review.</p>
-            {activeTenancyLoading && <EmptyState role="status">Loading active tenancies…</EmptyState>}
-            {!activeTenancyLoading && activeTenancyError && (
-              <div className="form-error" role="alert">
-                Unable to load active tenancies: {activeTenancyError}
-                <button type="button" className="bghost" style={{marginLeft:"0.75rem"}} onClick={() => void loadActiveLandlordBookings()}>Retry</button>
-              </div>
-            )}
-            {!activeTenancyLoading && !activeTenancyError && activeLandlordBookings.length === 0 && (
-              <EmptyState>No active confirmed tenancies.</EmptyState>
-            )}
-            {!activeTenancyLoading && !activeTenancyError && activeLandlordBookings.length > 0 && (
-              <div style={{display:"grid",gap:"0.85rem"}}>
-                {activeLandlordBookings.map(booking => (
-                  <div key={booking.id} className="arow landlord-active-tenancy">
-                    <div className="arow-icon" style={{background:"#2D5016"}}>{(booking.tenant?.firstName || "T").slice(0,1).toUpperCase()}</div>
-                    <div className="arow-info">
-                      <div className="arow-title">{booking.tenant?.firstName && booking.tenant?.lastName ? `${booking.tenant.firstName} ${booking.tenant.lastName}` : "Tenant"} · {booking.property?.title || "Property"}</div>
-                      <div className="arow-meta">Move-in {booking.moveInDate ? new Date(booking.moveInDate).toLocaleDateString("en-KE") : "N/A"} · {booking.leaseMonths || 0} month{(booking.leaseMonths || 0) === 1 ? "" : "s"}</div>
-                      {booking.terminationRequestStatus === "PENDING" && <div className="arow-meta" role="status">Early termination request sent. Reason: {booking.terminationReason}</div>}
-                      {booking.terminationRequestStatus === "DISPUTED" && <div className="arow-meta" role="status">The tenant disputed this request. An admin must review it; the tenancy remains active.</div>}
-                    </div>
-                    <div className="arow-acts">
-                      {renderCompletionControls(booking)}
-                      {renderTerminationControls(booking)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div id="landlord-booking-requests" className="fcard landlord-booking-requests" style={{marginBottom:"1.5rem"}}>
-            <h3>Booking Requests</h3>
-            <p className="sub">Manage tenant requests for properties you own.</p>
-            {bookingConflictId && (
-              <div className="form-error booking-conflict" role="alert">
-                This property already has an approved booking. The existing booking is still active.
-                <button
-                  type="button"
-                  className="bghost"
-                  onClick={() => document.getElementById(`booking-${bookingConflictId}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                >
-                  View its status
-                </button>
-              </div>
-            )}
-            {landlordLoading && <EmptyState role="status">Loading booking requests…</EmptyState>}
-            {!landlordLoading && landlordError && <div className="form-error" role="alert">{landlordError}</div>}
-            {!landlordLoading && !landlordError && landlordBookings.length === 0 && (
-              <EmptyState>No booking requests yet.</EmptyState>
-            )}
-            {!landlordLoading && !landlordError && landlordBookings.length > 0 && (
-              <div style={{display:"grid",gap:"0.85rem"}}>
-                {landlordBookings.map(booking => (
-                  <div id={`booking-${booking.id}`} key={booking.id} className="arow" style={{borderLeft:"3px solid rgba(39, 108, 68, 0.75)"}}>
-                    <div className="arow-icon" style={{background:"#2D5016"}}>{(booking.tenant?.firstName || booking.tenant?.name || "T").slice(0,1).toUpperCase()}</div>
-                    <div className="arow-info">
-                      <div className="arow-title">{booking.tenant?.firstName && booking.tenant?.lastName ? `${booking.tenant.firstName} ${booking.tenant.lastName}` : booking.tenant?.name || "Tenant"} · {booking.property?.title || "Property"}</div>
-                      <div className="arow-meta"><Icon name="mapPin" /> {bookingLocation(booking.property?.location) || "Location not available"} · Move-in {booking.moveInDate ? new Date(booking.moveInDate).toLocaleDateString("en-KE") : "N/A"} · {booking.leaseMonths || 0} month{(booking.leaseMonths || 0) === 1 ? "" : "s"}</div>
-                      {booking.notes && <div className="arow-meta"><Icon name="briefcase" /> {booking.notes}</div>}
-                      {booking.terminationRequestStatus === "PENDING" && (
-                        <div className="arow-meta" role="status">Early termination request sent. Reason: {booking.terminationReason}</div>
-                      )}
-                      {booking.terminationRequestStatus === "DISPUTED" && (
-                        <div className="arow-meta" role="status">The tenant disputed this request. An admin must review it; the tenancy remains active.</div>
-                      )}
-                    </div>
-                    <div className="arow-acts">
-                      <span className={`sbadge ${bookingStatusTone(booking.status)}`}>{bookingStatusLabel(booking.status)}</span>
-                      {booking.status === "PENDING" && (
-                        <>
-                          <button className="bapp" onClick={()=>handleApproveBooking(booking.id)}>Confirm arrangement · mark taken</button>
-                          <button className="bdel" onClick={()=>handleRejectBooking(booking.id)}>Reject</button>
-                        </>
-                      )}
-                      {booking.status === "APPROVED" && (
-                        <span className="arow-meta">Manage this tenancy in Active Tenancies above.</span>
-                      )}
-                      {booking.status === "COMPLETED" && (
-                        <span className="arow-meta">Booking closed. Mark the listing available when it is vacant.</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                <Pagination
-                  pagination={landlordBookingsPagination}
-                  loading={landlordLoading}
-                  onPageChange={page => void loadLandlordBookings({ page })}
-                  ariaLabel="Booking request pages"
-                  totalLabel="bookings"
-                  className="arow-acts"
-                  summaryClassName="arow-meta"
-                  style={{justifyContent:"space-between",marginTop:"1rem"}}
-                />
-              </div>
-            )}
-          </div>
-          <div id="landlord-dashboard-workspace" className="dlayout">
-            <div className="dside">
-              <div className="dshead">
-                <div className="dav">{user.data.name[0]}</div>
-                <div className="duname">{user.data.name}</div>
-                <div className="durole">Property Owner</div>
-              </div>
-              <nav className="dsnav" aria-label="Landlord dashboard">
-                {[["profile","👤","My Profile"],["social","📱","Contact & Socials"],["media","🖼️","Upload Media"],["listing","🏠","Add Listing"],["mylistings","📋","My Listings"]].map(([k,ic,lb])=>(
-                  <button key={k} type="button" className={`snb${ldTab===k?" on":""}`} aria-current={ldTab===k?"page":undefined} onClick={()=>setLdTab(k)}>
-                    <span className="snbi">{ic}</span>{lb}
-                    {k==="mylistings"&&myProps.length>0&&<span className="snbc">{myProps.length}</span>}
-                  </button>
-                ))}
-              </nav>
-            </div>
-            <div>
-              {ldTab==="profile" && <form className="fcard" onSubmit={event=>{event.preventDefault();void saveProfile();}}>
-                <h3>My Profile</h3><p className="sub">Your public display name on all listings.</p>
-                <div className="frow">
-                  <div className="fg"><label htmlFor="profile-first-name">First Name</label><input id="profile-first-name" value={profileForm.firstName} onChange={e=>setProfileForm({...profileForm,firstName:e.target.value})} disabled={profileSaving} /></div>
-                  <div className="fg"><label htmlFor="profile-last-name">Last Name</label><input id="profile-last-name" value={profileForm.lastName} onChange={e=>setProfileForm({...profileForm,lastName:e.target.value})} disabled={profileSaving} /></div>
-                </div>
-                <div className="fg"><label htmlFor="profile-phone">Phone</label><input id="profile-phone" value={profileForm.phone} onChange={e=>setProfileForm({...profileForm,phone:e.target.value})} disabled={profileSaving} /></div>
-                <button type="submit" className="bp" disabled={profileSaving} aria-busy={profileSaving}>{profileSaving ? "Saving profile…" : "Save Profile →"}</button>
-              </form>}
-
-              {adTab==="test-bookings" && <div className="atab">
-                <h3>Booking & availability administration</h3>
-                <p className="sub">Requests do not reserve a property. A landlord confirmation marks it taken; rent and deposits stay between landlord and tenant. Resolve disputed availability here when needed.</p>
-                <button className="bghost" type="button" onClick={() => void loadAdminBookings(adminBookingsPagination?.page || 1)} disabled={adminBookingsLoading}>
-                  {adminBookingsLoading ? "Loading…" : "Refresh bookings"}
-                </button>
-                {adminBookingsError && <div className="form-error" role="alert">{adminBookingsError}</div>}
-                {adminBookingsLoading && <EmptyState role="status">Loading bookings…</EmptyState>}
-                {!adminBookingsLoading && !adminBookingsError && adminBookings.length === 0 && <EmptyState>No bookings found.</EmptyState>}
-                {!adminBookingsLoading && adminBookings.map(booking => (
-                  <div key={booking.id} className="arow">
-                    <div className="arow-info">
-                      <div className="arow-title">{booking.property?.title || "Property booking"}</div>
-                      <div className="arow-meta">Booking {booking.id} · {bookingStatusLabel(booking.status)}</div>
-                      {booking.terminationRequestStatus === "DISPUTED" && (
-                        <div className="arow-meta">Early termination dispute · Reason: {booking.terminationReason}</div>
-                      )}
-                      {booking.isTestData && <div className="arow-meta">Explicitly marked as test data</div>}
-                    </div>
-                    <div className="arow-acts">
-                      {booking.status === "APPROVED" && !["PENDING", "DISPUTED"].includes(booking.terminationRequestStatus) && <button className="bban" onClick={() => requestResolveBooking(booking)}>Resolve booking</button>}
-                      {booking.status === "APPROVED" && booking.terminationRequestStatus === "DISPUTED" && (
-                        <>
-                          <button className="bdel" disabled={completionLoadingId === booking.id} onClick={() => requestResolveEarlyTermination(booking, "END_TENANCY")}>End tenancy</button>
-                          <button className="bapp" disabled={completionLoadingId === booking.id} onClick={() => requestResolveEarlyTermination(booking, "KEEP_ACTIVE")}>Keep active</button>
-                        </>
-                      )}
-                      {booking.isTestData
-                        ? <button className="bdel" disabled={booking.status !== "PENDING" && booking.status !== "APPROVED"} onClick={() => requestCloseTestBooking(booking)}>Close test booking</button>
-                        : <button className="bapp" disabled={booking.status === "COMPLETED"} onClick={() => requestMarkTestBooking(booking)}>Mark as test data</button>}
-                    </div>
-                  </div>
-                ))}
-                <Pagination
-                  pagination={adminBookingsPagination}
-                  loading={adminBookingsLoading}
-                  onPageChange={page => void loadAdminBookings(page)}
-                  ariaLabel="Booking pages"
-                  totalLabel="bookings"
-                  className="arow-acts"
-                  summaryClassName="arow-meta"
-                  style={{justifyContent:"space-between",marginTop:"1rem"}}
-                />
-              </div>}
-
-              {ldTab==="social" && <form className="fcard" onSubmit={event=>{event.preventDefault();void saveProfile();}}>
-                <h3>Contact & Social Media</h3><p className="sub">Shown on listings so tenants can reach you directly.</p>
-                <div className="divlbl"><span>📞 Phone Numbers</span></div>
-                <div className="frow">
-                  <div className="fg"><label htmlFor="social-phone">Primary Phone</label><div className="inpw"><span className="inpx">🇰🇪</span><input id="social-phone" placeholder="e.g. +254 700 000 000" value={profileForm.phone} onChange={e=>setProfileForm({...profileForm,phone:e.target.value})} disabled={profileSaving} /></div></div>
-                  <div className="fg"><label htmlFor="social-whatsapp">WhatsApp</label><div className="inpw"><span className="inpx">💬</span><input id="social-whatsapp" placeholder="e.g. +254 700 000 000" value={profileForm.whatsapp} onChange={e=>setProfileForm({...profileForm,whatsapp:e.target.value})} disabled={profileSaving} /></div></div>
-                </div>
-                <div className="fg"><label htmlFor="social-email">Email <small>(account email)</small></label><div className="inpw"><span className="inpx">✉️</span><input id="social-email" type="email" value={user.data.email||""} readOnly /></div></div>
-                <div className="divlbl"><span>📱 Social Media</span></div>
-                <div className="frow">
-                  <div className="fg"><label htmlFor="social-instagram">Instagram</label><div className="inpw"><span className="inpx">📸 @</span><input id="social-instagram" placeholder="username" value={profileForm.ig} onChange={e=>setProfileForm({...profileForm,ig:e.target.value})} disabled={profileSaving} /></div></div>
-                  <div className="fg"><label htmlFor="social-facebook">Facebook</label><div className="inpw"><span className="inpx">👍</span><input id="social-facebook" placeholder="username" value={profileForm.fb} onChange={e=>setProfileForm({...profileForm,fb:e.target.value})} disabled={profileSaving} /></div></div>
-                </div>
-                <div className="frow">
-                  <div className="fg"><label htmlFor="social-tiktok">TikTok</label><div className="inpw"><span className="inpx">🎵 @</span><input id="social-tiktok" placeholder="username" value={profileForm.tt} onChange={e=>setProfileForm({...profileForm,tt:e.target.value})} disabled={profileSaving} /></div></div>
-                  <div className="fg"><label htmlFor="social-twitter">X / Twitter</label><div className="inpw"><span className="inpx">𝕏 @</span><input id="social-twitter" placeholder="username" value={profileForm.tw} onChange={e=>setProfileForm({...profileForm,tw:e.target.value})} disabled={profileSaving} /></div></div>
-                </div>
-                {(profileForm.phone||profileForm.whatsapp||profileForm.ig||profileForm.fb||profileForm.tt||profileForm.tw||user.data.email) && <div className="pprev"><h4>Live Preview</h4>
-                  <div className="cchips">
-                    {profileForm.phone&&<div className="cchip">📞 {profileForm.phone}</div>}
-                    {profileForm.whatsapp&&<div className="cchip">💬 WhatsApp</div>}
-                    {user.data.email&&<div className="cchip">✉️ {user.data.email}</div>}
-                  </div>
-                  <div className="schips">
-                    {profileForm.ig&&<span className="sc sc-ig">📸 @{profileForm.ig.replace(/^@/, "")}</span>}
-                    {profileForm.fb&&<span className="sc sc-fb">👍 {profileForm.fb.replace(/^@/, "")}</span>}
-                    {profileForm.tt&&<span className="sc sc-tt">🎵 @{profileForm.tt.replace(/^@/, "")}</span>}
-                    {profileForm.tw&&<span className="sc sc-tw">𝕏 @{profileForm.tw.replace(/^@/, "")}</span>}
-                  </div>
-                </div>}
-                <button type="submit" className="bp" disabled={profileSaving} aria-busy={profileSaving}>{profileSaving ? "Saving contact details…" : "Save Contact Details →"}</button>
-              </form>}
-
-              {ldTab==="media" && <div className="fcard">
-                <h3>Upload Photos & Videos</h3><p className="sub">Photos and videos are optimized automatically when you save the listing. Upload up to 20 files, maximum 50 MB each.</p>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime" multiple style={{display:"none"}} onChange={e=>{handleFiles(e.target.files);e.target.value="";}}/>
-                <div className={`upzone${dragOv?" ov":""}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Choose photos and videos to upload"
-                  onClick={()=>fileRef.current.click()}
-                  onKeyDown={event => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      fileRef.current.click();
-                    }
-                  }}
-                  onDragOver={e=>{e.preventDefault();setDragOv(true);}}
-                  onDragLeave={()=>setDragOv(false)}
-                  onDrop={e=>{e.preventDefault();setDragOv(false);handleFiles(e.dataTransfer.files);}}>
-                  <div className="upicon">📷</div><h4>Drag & Drop or Click to Upload</h4><p>Photos and short video tours</p>
-                  <div className="uptypes">{["JPG","PNG","WEBP","AVIF","MP4","WEBM","MOV","Max 50MB"].map(t=><span key={t} className="utb">{t}</span>)}</div>
-                </div>
-                {pendMedia.length>0 && <>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"1rem"}}>
-                    <p style={{fontWeight:600,fontSize:"0.84rem"}}>{pendMedia.length} file{pendMedia.length>1?"s":""} {pendMedia.some(item=>item.file)?"ready to upload":"uploaded"}</p>
-                    <button type="button" style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",fontSize:"0.74rem",fontWeight:700,fontFamily:"Inter,sans-serif"}} onClick={()=>{releaseMediaPreviews(pendMedia);setPendMedia([]);}}>Clear all</button>
-                  </div>
-                  <div className="mgrid">{pendMedia.map((m,i)=>(
-                    <div key={i} className="mitem">
-                      {m.type==="image"?<img src={m.url} alt=""/>:<video src={m.url} muted loop/>}
-                      <button type="button" className="mrm" aria-label={`Remove uploaded media ${i + 1}`} onClick={()=>{releaseMediaPreviews([m]);setPendMedia(l=>l.filter((_,j)=>j!==i));}}>✕</button>
-                      <span className="mtlbl">{m.type==="video"?"🎬":"📸"}</span>
-                    </div>
-                  ))}</div>
-                </>}
-              </div>}
-
-              {ldTab==="listing" && <form className="fcard" onSubmit={event=>{event.preventDefault();void addProp();}}>
-                <h3>{editingProperty ? "Edit Listing" : "Add New Listing"}</h3>
-                <p className="sub">Free to post. New listings are reviewed before going live. {pendMedia.length>0 && `${pendMedia.length} media file(s) ready.`}</p>
-                {formError && <div className="form-error" role="alert">{formError}</div>}
-                {cwarn && <div className="cwarn"><p>⚠️ Your content contains inappropriate language. Please revise before submitting.</p></div>}
-                <div className="frow">
-                  <div className={`fg${formInvalid.title?" invalid":""}`}><label htmlFor="listing-title">Property Title *</label><input id="listing-title" placeholder="e.g. 2 Bedroom in Westlands" value={form.title} onChange={e=>{setForm({...form,title:e.target.value});setCwarn(false);setFormInvalid({...formInvalid,title:false});setFormError("");}} disabled={propLoading} aria-invalid={Boolean(formInvalid.title)}/></div>
-                  <div className={`fg${formInvalid.location?" invalid":""}`}><label htmlFor="listing-location">Location *</label><input id="listing-location" placeholder="Westlands, Nairobi" value={form.location} onChange={e=>{setForm({...form,location:e.target.value});setFormInvalid({...formInvalid,location:false});setFormError("");}} disabled={propLoading} aria-invalid={Boolean(formInvalid.location)}/></div>
-                </div>
-                <div className="frow">
-                  <div className={`fg${formInvalid.rent?" invalid":""}`}><label htmlFor="listing-rent">Monthly Rent (KES) *</label><input id="listing-rent" type="number" placeholder="25000" value={form.rent} onChange={e=>{setForm({...form,rent:e.target.value});setFormInvalid({...formInvalid,rent:false});setFormError("");}} disabled={propLoading} aria-invalid={Boolean(formInvalid.rent)}/></div>
-                  <div className="fg"><label htmlFor="listing-type">Property Type</label><select id="listing-type" value={form.type} onChange={e=>setForm({...form,type:e.target.value})} disabled={propLoading}>{["Bedsitter","Room","Apartment","House","Penthouse"].map(t=><option key={t}>{t}</option>)}</select></div>
-                </div>
-                <div className="fg"><label htmlFor="listing-rooms">Bedrooms & Facilities</label><input id="listing-rooms" placeholder="2 Bed · 1 Bath · DSQ" value={form.rooms} onChange={e=>setForm({...form,rooms:e.target.value})} disabled={propLoading}/></div>
-                <fieldset className="listing-amenities" disabled={propLoading}>
-                  <legend>Property amenities</legend>
-                  <p>Select the features available at this property.</p>
-                  <div className="listing-amenity-options">
-                    {amenityOptions.map(([key, label]) => (
-                      <label key={key}>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(form.amenities?.[key])}
-                          onChange={event => setForm(current => ({
-                            ...current,
-                            amenities: { ...current.amenities, [key]: event.target.checked },
-                          }))}
-                        />
-                        <span>{label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <div className="fg"><label htmlFor="listing-rules">House Rules</label><textarea id="listing-rules" placeholder="No pets. 2 months deposit." value={form.rules} onChange={e=>{setForm({...form,rules:e.target.value});setCwarn(false);}} disabled={propLoading}/></div>
-                {pendMedia.length>0 && <div style={{display:"flex",gap:6,marginBottom:"1rem",flexWrap:"wrap"}}>{pendMedia.slice(0,5).map((m,i)=>(
-                  <div key={i} style={{width:50,height:38,borderRadius:6,overflow:"hidden",border:"1px solid rgba(181,69,27,0.18)"}}>
-                    {m.type==="image"?<img src={m.url} style={{width:"100%",height:"100%",objectFit:"cover"}} alt=""/>:<video src={m.url} style={{width:"100%",height:"100%",objectFit:"cover"}} muted/>}
-                  </div>
-                ))}{pendMedia.length>5&&<div style={{width:50,height:38,borderRadius:6,background:"rgba(10,10,24,0.07)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.68rem",color:"#bbb"}}>+{pendMedia.length-5}</div>}</div>}
-                <div style={{display:"flex",gap:8}}>
-                  <button type="submit" className="bp" style={{flex:1,padding:"12px"}} disabled={propLoading} aria-busy={propLoading}>{propLoading ? pendMedia.some(item=>item.file) ? "Uploading media & saving…" : "Saving…" : editingProperty ? "Save Listing →" : "Post Listing Free →"}</button>
-                  {editingProperty && <button type="button" className="bghost" onClick={()=>{releaseMediaPreviews(pendMedia);setEditingProperty(null);setForm(emptyPropertyForm());setPendMedia([]);}} disabled={propLoading}>Cancel</button>}
-                </div>
-              </form>}
-
-              {ldTab==="mylistings" && <div className="fcard">
-                <h3>My Listings</h3><p className="sub">{myProps.length} listing{myProps.length!==1?"s":""}.</p>
-                {myProps.length===0 && <p style={{color:"#bbb",textAlign:"center",padding:"2rem"}}>No listings yet. Go to Add Listing.</p>}
-                {myProps.map(p=>{
-                  const externalTenancy = externalTenancyFor(p);
-                  const externalTermEnd = externalLeaseTermEndsAt(externalTenancy);
-                  const canConfirmExternalVacancy = Boolean(externalTermEnd && currentTime >= externalTermEnd.getTime());
-                  return (
-                  <div key={p.id} className="lrow">
-                    <div className="lclr" style={{background:p.color}}>{p.initials}</div>
-                    <div className="linfo">
-                      <div className="ltitle">{p.title}</div>
-                      <div className="lmeta">📍 {p.location} · {p.type} · {p.media?.length||0} media{p.approved===false?" · ⏳ Pending":""}</div>
-                      {p.approved && <div className="lmeta">Availability last confirmed: {formatAvailabilityConfirmation(p.availabilityConfirmedAt)}</div>}
-                      {externalTenancy && <div className="lmeta">External tenant: {externalTenancy.tenantName} · Move-in {externalDateLabel(externalTenancy.moveInDate)} · {externalTenancy.leaseMonths} month{externalTenancy.leaseMonths === 1 ? "" : "s"} · lease through {externalLeaseEndLabel(externalTenancy)}</div>}
-                      {p.status === "taken" && !externalTenancy && <div className="lmeta">Manage HouseHunt tenancies through Booking Requests. If there is no active booking, record the existing external tenancy here.</div>}
-                    </div>
-                    <div className="lacts">
-                      <div className="lstatus-group">
-                        <span className={`sbadge sb-${p.status==="available"?"av":p.status==="pending"?"pd":"tk"}`}>{p.status==="available"?"✓ Available":p.status==="pending"?"⏳ Pending":p.status==="hidden"?"Hidden":"Occupied"}</span>
-                        {p.approved===false && <span className="sbadge sb-pd">⏳ Pending</span>}
-                        {p.boosted && <span className="sbadge sb-bo">⭐ Boosted</span>}
-                      </div>
-                      <div className="lrent">{KES(p.rent)}</div>
-                      {p.approved && p.status === "available" && (
-                        <>
-                          <button type="button" className="bghost" onClick={() => void confirmAvailability(p.id)} disabled={availabilityConfirmingId === p.id} aria-busy={availabilityConfirmingId === p.id}>
-                            {availabilityConfirmingId === p.id ? "Confirming…" : "Confirm available"}
-                          </button>
-                          <button type="button" className="bghost" onClick={() => markTaken(p.id)} disabled={propertyStatusUpdatingId === p.id}>Record external tenancy</button>
-                        </>
-                      )}
-                      {p.approved && p.status === "taken" && externalTenancy && (
-                        <button
-                          type="button"
-                          className="bghost"
-                          onClick={() => markAvailable(p.id)}
-                          disabled={!canConfirmExternalVacancy || propertyStatusUpdatingId === p.id}
-                          title={!canConfirmExternalVacancy ? `Available after ${externalLeaseEndLabel(externalTenancy)}` : undefined}
-                        >
-                          {propertyStatusUpdatingId === p.id
-                            ? "Updating…"
-                            : canConfirmExternalVacancy
-                              ? "Confirm vacant & mark available"
-                              : `Available after ${externalLeaseEndLabel(externalTenancy)}`}
-                        </button>
-                      )}
-                      {p.approved && p.status === "taken" && !externalTenancy && (
-                        <button type="button" className="bghost" onClick={() => markTaken(p.id)} disabled={propertyStatusUpdatingId === p.id}>
-                          Record external tenancy
-                        </button>
-                      )}
-                      {p.approved && p.status === "available" && !p.boosted && <button type="button" className="bboost" onClick={() => void openPropertyPayment({ type: "boost", propId: p.id })}>Boost listing · KSh {settings.boostFee}</button>}
-                      <button className="bghost" onClick={()=>beginEditProperty(p)}>Edit</button>
-                      <button className="bdel" aria-label={`Delete listing: ${p.title}`} onClick={()=>deleteProp(p.id)}>🗑</button>
-                    </div>
-                  </div>
-                );})}
-              </div>}
-            </div>
-          </div>
-        </div>
-          )}
-      {activeTab==="landlord" && !user && <div className="page" style={{textAlign:"center",padding:"5rem 2rem"}}>
-        <h2 style={{fontFamily:"Cormorant Garamond,serif",fontSize:"2rem",marginBottom:"1rem"}}>Landlord Dashboard</h2>
-        <p style={{color:"#bbb",marginBottom:"1.5rem"}}>Log in to manage your listings.</p>
-        <button className="bp" onClick={()=>setAuthModal("landlord")}>Login / Sign Up Free →</button>
-      </div>}
-
-      {/* ─── ADMIN PANEL ─── */}
-      {activeTab==="admin" && user?.role==="admin" && (
-        <div className="admin-wrap">
-          <div className="admin-topbar">
-            <span style={{fontSize:"1.2rem"}}>⚙️</span>
-            <div>
-              <div className="atb-title">HouseHunt Kenya — Admin Control Centre</div>
-              <div className="atb-sub">Full control over listings, users, content & site settings.</div>
-              <div className="admin-topbar-summary">
-                <span className="admin-pill">{propertiesLoading || propertiesError ? "—" : adminPropertyStats.total} Listings</span>
-                <span className="admin-pill">{adminUsersLoading ? "—" : adminUserCounts.total} Users</span>
-                <span className="admin-pill">{adminPropertyStats.pending ?? "—"} Pending</span>
-                <span className="admin-pill">{adminPropertyStats.hidden ?? "—"} Hidden</span>
-              </div>
-            </div>
-          </div>
-          <div className="admin-page">
-            <div className="dlayout">
-              <div className="dside adm">
-                <div className="dshead adm">
-                  <div className="dav adm">A</div>
-                  <div className="duname" style={{color:"#C4991A"}}>Administrator</div>
-                  <div className="durole adm">Super Admin · Full Access</div>
-                </div>
-                <nav className="dsnav" aria-label="Admin dashboard">
-                  {[
-                    ["overview","📊","Overview"],
-                    ["listings","🏠","All Listings",propertiesLoading || propertiesError ? null : adminPropertyStats.total],
-                    ["flagged","🚩","Flagged",adminPropertyStatusReady ? flagged.length : null],
-                    ["pending","⏳","Pending",adminPropertyStatusReady ? pending.length : null],
-                    ["verify","✅","Verify Taken",adminPropertyStatusReady ? taken.length : null],
-                    ["availability-reports","📣","Availability Reports"],
-                    ["quality-review","🧭","Listing Quality Review"],
-                    ["test-bookings","🧹","Test Bookings"],
-                    ["users","👥","Users",adminUsersLoading ? null : adminUserCounts.total],
-                    ["announce","📢","Announcements",activeAnns.length],
-                    ["post","➕","Post New Listing"],
-                    ["settings","⚙️","Site Settings"],
-                    ["activity","📋","Activity Log"],
-                  ].map(([k,ic,lb,cnt])=>(
-                    <button key={k} type="button" className={`snb${adTab===k?" on":""}`} aria-current={adTab===k?"page":undefined} onClick={()=>setAdTab(k)}>
-                      <span className="snbi">{ic}</span>{lb}
-                      {cnt != null && <span className="snbc">{cnt}</span>}
-                    </button>
-                  ))}
-                </nav>
-              </div>
-
-              <div>
-                {/* OVERVIEW */}
-                {adTab==="overview" && <div className="atab">
-                  <h3>Platform Overview</h3><p className="sub">Live snapshot of HouseHunt Kenya.</p>
-                  <div className="admin-summary-grid">
-                    <div className="admin-summary-card">
-                      <div className="admin-card-title">Platform health</div>
-                      <div className="admin-card-value">{propertiesLoading ? "Loading…" : `${adminPropertyStats.total} listings`}</div>
-                      <div className="admin-card-meta">{propertiesLoading ? "Loading listing status…" : `${adminPropertyStats.pending ?? "—"} pending review · ${adminPropertyStats.hidden ?? "—"} hidden`}</div>
-                    </div>
-                    <div className="admin-summary-card">
-                      <div className="admin-card-title">User base</div>
-                      <div className="admin-card-value">{adminUsersLoading ? "Loading…" : `${adminUserCounts.total} users`}</div>
-                      <div className="admin-card-meta">{adminUsersLoading ? "Loading user counts…" : `${adminUserCounts.landlords} landlords · ${adminUserCounts.tenants} tenants`}</div>
-                    </div>
-                    <div className="admin-summary-card">
-                      <div className="admin-card-title">Content trust</div>
-                      <div className="admin-card-value">{activeAnns.length} announcements</div>
-                      <div className="admin-card-meta">{adminPropertyStatusReady ? `${taken.length} taken units need verification` : "Listing status is loading"}</div>
-                    </div>
-                  </div>
-                  <div className="admin-quick-actions">
-                    <button className="bboost" onClick={()=>setAdTab("post")}>➕ Create Listing</button>
-                    <button className="bapp" onClick={()=>setAdTab("pending")}>⏳ Review Pending</button>
-                    <button className="bban" onClick={()=>setAdTab("flagged")}>🚩 Review Flagged</button>
-                  </div>
-                  <div className="akpis">
-                    <div className="akpi"><div className="akpi-icon">🏠</div><div className="akpi-val">{propertiesLoading ? "—" : adminPropertyStats.total}</div><div className="akpi-lbl">Total Listings</div></div>
-                    <div className="akpi"><div className="akpi-icon">✓</div><div className="akpi-val grn">{adminPropertyStats.available ?? "—"}</div><div className="akpi-lbl">Available</div></div>
-                    <div className="akpi"><div className="akpi-icon">⊘</div><div className="akpi-val red">{adminPropertyStats.occupied ?? "—"}</div><div className="akpi-lbl">Taken</div></div>
-                    <div className="akpi"><div className="akpi-icon">⭐</div><div className="akpi-val">{propertiesLoading || propertiesError ? "—" : props.filter(p=>p.boosted).length}</div><div className="akpi-lbl">Boosted</div></div>
-                    <div className="akpi"><div className="akpi-icon">🚩</div><div className="akpi-val red">{adminPropertyStats.hidden ?? "—"}</div><div className="akpi-lbl">Hidden</div></div>
-                    <div className="akpi"><div className="akpi-icon">👷</div><div className="akpi-val blu">{adminUsersLoading ? "—" : adminUserCounts.landlords}</div><div className="akpi-lbl">Landlords</div></div>
-                    <div className="akpi"><div className="akpi-icon">👤</div><div className="akpi-val blu">{adminUsersLoading ? "—" : adminUserCounts.tenants}</div><div className="akpi-lbl">Tenants</div></div>
-                    <div className="akpi"><div className="akpi-icon">📢</div><div className="akpi-val">{activeAnns.length}</div><div className="akpi-lbl">Announcements</div></div>
-                  </div>
-                </div>}
-
-                {/* ALL LISTINGS */}
-                {adTab==="listings" && <div className="atab">
-                  <h3>All Listings</h3><p className="sub">Approve, flag, or delete any listing on the platform.</p>
-                  {propertiesLoading && <EmptyState role="status">Loading listings…</EmptyState>}
-                  {adminPropertyStatusReady && props.length===0 && <EmptyState>No listings yet.</EmptyState>}
-                  {props.map(p=>(
-                    <div key={p.id} className="arow">
-                      <div className="arow-icon" style={{background:p.color}}>{p.initials}</div>
-                      <div className="arow-info">
-                        <div className="arow-title">{p.title}</div>
-                        <div className="arow-meta">📍 {p.location} · {p.type} · {KES(p.rent)}/mo · LandlordID: {p.landlordId}</div>
-                      </div>
-                      <div className="arow-acts">
-                        <span className={`sbadge sb-${p.status==="available"?"av":"tk"}`}>{p.status}</span>
-                        {p.flagged && <span className="sbadge sb-fl">🚩 Flagged</span>}
-                        {p.approved===false && <span className="sbadge sb-pd">⏳ Pending</span>}
-                        {p.boosted && <span className="sbadge sb-bo">⭐ Boosted</span>}
-                        {p.approved===false && <button className="bapp" onClick={()=>approveProp(p.id)}>✓ Approve</button>}
-                        {!p.flagged && <button className="bban" onClick={()=>flagProp(p.id)}>🚩 Flag</button>}
-                        {p.flagged && <button className="bapp" onClick={()=>approveProp(p.id)}>↩ Restore</button>}
-                        <button className="bdel" onClick={()=>deleteProp(p.id)}>🗑 Delete</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>}
-
-                {/* FLAGGED */}
-                {adTab==="flagged" && <div className="atab">
-                  <h3>Flagged Content</h3><p className="sub">Listings detected or manually flagged for inappropriate content.</p>
-                  {propertiesLoading && <EmptyState role="status">Loading listings…</EmptyState>}
-                  {!propertiesLoading && !propertiesError && !adminPropertySetComplete && <EmptyState role="status">Some listings are still loading. Flagged status cannot be confirmed yet.</EmptyState>}
-                  {adminPropertyStatusReady && flagged.length===0 && <EmptyState>✅ No flagged content. Platform is clean.</EmptyState>}
-                  {flagged.map(p=>(
-                    <div key={p.id} className="arow" style={{borderLeft:"3px solid #dc2626"}}>
-                      <div className="arow-icon" style={{background:p.color}}>{p.initials}</div>
-                      <div className="arow-info"><div className="arow-title">{p.title}</div><div className="arow-meta">📍 {p.location} · Landlord: {p.landlordId}</div></div>
-                      <div className="arow-acts">
-                        <span className="sbadge sb-fl">🚩 Flagged</span>
-                        <button className="bapp" onClick={()=>approveProp(p.id)}>✓ Restore</button>
-                        <button className="bdel" onClick={()=>deleteProp(p.id)}>🗑 Delete</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>}
-
-                {/* PENDING */}
-                {adTab==="pending" && <div className="atab">
-                  <h3>Pending Approval</h3><p className="sub">Listings awaiting admin review before going live.</p>
-                  {propertiesLoading && <EmptyState role="status">Loading listings…</EmptyState>}
-                  {!propertiesLoading && !propertiesError && !adminPropertySetComplete && <EmptyState role="status">Some listings are still loading. Pending status cannot be confirmed yet.</EmptyState>}
-                  {adminPropertyStatusReady && pending.length===0 && <EmptyState>✅ No listings awaiting approval.</EmptyState>}
-                  {pending.map(p=>(
-                    <div key={p.id} className="arow" style={{borderLeft:"3px solid #C4991A"}}>
-                      <div className="arow-icon" style={{background:p.color}}>{p.initials}</div>
-                      <div className="arow-info"><div className="arow-title">{p.title}</div><div className="arow-meta">📍 {p.location} · {p.type} · {KES(p.rent)}/mo</div></div>
-                      <div className="arow-acts">
-                        <span className="sbadge sb-pd">⏳ Pending</span>
-                        <button className="bapp" onClick={()=>approveProp(p.id)}>✓ Approve</button>
-                        <button className="bdel" onClick={()=>deleteProp(p.id)}>🗑 Reject</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>}
-
-                {/* VERIFY TAKEN */}
-                {adTab==="verify" && <div className="atab">
-                  <h3>Verify Taken Listings</h3><p className="sub">Admin is the final authority. Verifying confirms a listing is off-market.</p>
-                  {propertiesLoading && <EmptyState role="status">Loading listings…</EmptyState>}
-                  {!propertiesLoading && !propertiesError && !adminPropertySetComplete && <EmptyState role="status">Some listings are still loading. Taken status cannot be confirmed yet.</EmptyState>}
-                  {adminPropertyStatusReady && taken.length===0 && <EmptyState>No listings marked as taken yet.</EmptyState>}
-                  {taken.map(p=>(
-                    <div key={p.id} className="arow" style={{borderLeft:"3px solid #dc2626"}}>
-                      <div className="arow-icon" style={{background:p.color}}>{p.initials}</div>
-                      <div className="arow-info">
-                        <div className="arow-title">{p.title}</div>
-                        <div className="arow-meta">📍 {p.location} · Occupied; availability follows its active booking or external tenancy.</div>
-                        {externalTenancyFor(p) && <div className="arow-meta">External tenant: {externalTenancyFor(p).tenantName} · Lease through {externalLeaseEndLabel(externalTenancyFor(p))}</div>}
-                      </div>
-                      <div className="arow-acts">
-                        <span className="sbadge sb-tk">⊘ Taken</span>
-                        {!externalTenancyFor(p) && (
-                          <button
-                            className="bghost"
-                            onClick={() => resolveLegacyOccupancy(p.id)}
-                            disabled={propertyStatusUpdatingId === p.id}
-                          >
-                            Resolve legacy status
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>}
-
-                {/* USERS */}
-                {adTab==="users" && <div className="atab">
-                  <h3>Manage Users</h3><p className="sub">Review, activate, deactivate, or remove users from the platform.</p>
-                  {adminUsersLoading && <EmptyState role="status">Loading users…</EmptyState>}
-                  {!adminUsersLoading && adminUsersError && <div className="form-error" role="alert">{adminUsersError}</div>}
-                  {!adminUsersLoading && !adminUsersError && landlords.length === 0 && tenants.length === 0 && (
-                    <EmptyState>No users found.</EmptyState>
-                  )}
-                  {!adminUsersLoading && !adminUsersError && landlords.length > 0 && (
-                    <>
-                      <div className="divlbl"><span style={{color:"#C4991A"}}>Landlords ({adminUserCounts.landlords})</span></div>
-                      {landlords.map(l=>(
-                        <div key={l.id} className="arow">
-                          <div className="dav" style={{width:38,height:38,fontSize:"0.95rem",flexShrink:0,borderRadius:"50%",background:"#B5451B",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontFamily:"Cormorant Garamond,serif",fontWeight:700}}>{(l.name || "U").charAt(0).toUpperCase()}</div>
-                          <div className="arow-info"><div className="arow-title">{l.name}</div><div className="arow-meta">{l.email} · Joined {l.joined}</div></div>
-                          <div className="arow-acts">
-                            {!l.isActive && <span className="sbadge sb-bn">🚫 Inactive</span>}
-                            <button className={l.isActive ? "bban" : "bapp"} onClick={()=>setConfModal({
-                              type: "ban",
-                              title: l.isActive ? "Deactivate User" : "Activate User",
-                              msg2: l.isActive ? `Deactivate ${l.name}? This will revoke their login access.` : `Restore access for ${l.name}?`,
-                              onConfirm: () => toggleAdminUserStatus(l),
-                            })}>{l.isActive ? "🚫 Deactivate" : "↩ Activate"}</button>
-                            <button className="bdel" onClick={()=>setConfModal({ type:"delete", title:"Delete User", msg2:`Delete ${l.name}? This action is permanent and protected by backend rules.`, onConfirm: () => deleteAdminUser(l) })}>🗑 Delete</button>
-                          </div>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                  {!adminUsersLoading && !adminUsersError && tenants.length > 0 && (
-                    <>
-                      <div className="divlbl" style={{marginTop:"1.3rem"}}><span style={{color:"#C4991A"}}>Tenants ({adminUserCounts.tenants})</span></div>
-                      {tenants.map(t=>(
-                        <div key={t.id} className="arow">
-                          <div style={{width:38,height:38,borderRadius:"50%",background:"#2D5016",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontFamily:"Cormorant Garamond,serif",fontWeight:700,fontSize:"0.95rem",flexShrink:0}}>{(t.name || "U").charAt(0).toUpperCase()}</div>
-                          <div className="arow-info"><div className="arow-title">{t.name}</div><div className="arow-meta">{t.email} · Joined {t.joined}</div></div>
-                          <div className="arow-acts">
-                            {!t.isActive && <span className="sbadge sb-bn">🚫 Inactive</span>}
-                            <button className={t.isActive ? "bban" : "bapp"} onClick={()=>setConfModal({
-                              type: "ban",
-                              title: t.isActive ? "Deactivate User" : "Activate User",
-                              msg2: t.isActive ? `Deactivate ${t.name}? This will revoke their login access.` : `Restore access for ${t.name}?`,
-                              onConfirm: () => toggleAdminUserStatus(t),
-                            })}>{t.isActive ? "🚫 Deactivate" : "↩ Activate"}</button>
-                            <button className="bdel" onClick={()=>setConfModal({ type:"delete", title:"Delete User", msg2:`Delete ${t.name}? This action is permanent and protected by backend rules.`, onConfirm: () => deleteAdminUser(t) })}>🗑 Delete</button>
-                          </div>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </div>}
-
-                {/* ANNOUNCEMENTS */}
-                {adTab==="announce" && <div className="atab">
-                  <h3>Announcements & Banners</h3><p className="sub">Platform-wide notices shown to all users on every page.</p>
-                  <form onSubmit={event=>{event.preventDefault();void postAnn();}}>
-                    <div className="divlbl"><span style={{color:"#C4991A"}}>New Announcement</span></div>
-                    <div className="fg admin-fg"><label htmlFor="announcement-title">Title</label><input id="announcement-title" placeholder="e.g. New listings in Kisumu!" value={annF.title} onChange={e=>setAnnF({...annF,title:e.target.value})}/></div>
-                    <div className="fg admin-fg"><label htmlFor="announcement-message">Message</label><textarea id="announcement-message" placeholder="Full announcement text..." value={annF.body} onChange={e=>setAnnF({...annF,body:e.target.value})}/></div>
-                    <div style={{marginBottom:"1rem"}}>
-                      <div style={{fontSize:"0.68rem",fontWeight:700,color:"rgba(196,153,26,0.7)",textTransform:"uppercase",letterSpacing:"0.7px",marginBottom:"6px"}}>Type</div>
-                      <div className="ann-type-row" role="group" aria-label="Announcement type">
-                        {["success","info","warning"].map(t=>(
-                          <button key={t} type="button" aria-pressed={annF.type===t} className={`attbtn ${t}${annF.type===t?" sel":""}`} onClick={()=>setAnnF({...annF,type:t})}>{t==="success"?"🎉 News":t==="info"?"📢 Info":"⚠️ Warning"}</button>
-                        ))}
-                      </div>
-                    </div>
-                    <button type="submit" className="bp" style={{background:"linear-gradient(135deg,#C4991A,#e8a800)",boxShadow:"0 3px 14px rgba(196,153,26,0.3)",marginBottom:"1.5rem"}} disabled={annLoading}>
-                      {annLoading ? "Publishing…" : "📢 Publish Announcement"}
-                    </button>
-                  </form>
-                  <div className="divlbl"><span style={{color:"#C4991A"}}>Active ({activeAnns.length})</span></div>
-                  {anns.length===0 && <EmptyState>No announcements yet.</EmptyState>}
-                  {anns.map(a=>(
-                    <div key={a.id} className="arow">
-                      <div style={{fontSize:"1.4rem",flexShrink:0}}>{a.type==="success"?"🎉":a.type==="info"?"📢":"⚠️"}</div>
-                      <div className="arow-info"><div className="arow-title">{a.title}</div><div className="arow-meta">{a.body.slice(0,60)}… · {a.date}</div></div>
-                      <div className="arow-acts">
-                        <span className={`sbadge ${a.active?"sb-bo":"sb-tk"}`}>{a.active?"Live":"Hidden"}</span>
-                        <button className={a.active?"bban":"bapp"} onClick={()=>{setAnns(l=>l.map(x=>x.id===a.id?{...x,active:!x.active}:x));msg(a.active?"Announcement hidden.":"Restored.","info");}}>{a.active?"Hide":"Show"}</button>
-                        <button type="button" className="bdel" aria-label={`Delete announcement: ${a.title}`} onClick={()=>{setAnns(l=>l.filter(x=>x.id!==a.id));msg("Deleted.","warn");}}>🗑</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>}
-
-                {/* POST NEW LISTING */}
-                {adTab==="post" && <div className="atab">
-                  <h3>Post New Listing</h3><p className="sub">Admin listings are auto-approved and boosted to the top.</p>
-                  <form onSubmit={event=>{event.preventDefault();void adminPostListing();}}>
-                    <input ref={admFileRef} type="file" accept="image/*,video/*" multiple style={{display:"none"}} onChange={e=>handleFiles(e.target.files,setAdmMedia)}/>
-                    <div className="frow">
-                      <div className="fg admin-fg"><label htmlFor="admin-listing-title">Title *</label><input id="admin-listing-title" placeholder="Premium 3BR in Kilimani" value={admListF.title} onChange={e=>setAdmListF({...admListF,title:e.target.value})}/></div>
-                      <div className="fg admin-fg"><label htmlFor="admin-listing-location">Location *</label><input id="admin-listing-location" placeholder="Kilimani, Nairobi" value={admListF.location} onChange={e=>setAdmListF({...admListF,location:e.target.value})}/></div>
-                    </div>
-                    <div className="frow">
-                      <div className="fg admin-fg"><label htmlFor="admin-listing-rent">Monthly Rent (KES) *</label><input id="admin-listing-rent" type="number" placeholder="30000" value={admListF.rent} onChange={e=>setAdmListF({...admListF,rent:e.target.value})}/></div>
-                      <div className="fg admin-fg"><label htmlFor="admin-listing-type">Type</label>
-                        <select id="admin-listing-type" value={admListF.type} onChange={e=>setAdmListF({...admListF,type:e.target.value})} style={{background:"rgba(255,255,255,0.06)",color:"#F5E6C8"}}>
-                          {["Bedsitter","Room","Apartment","House","Penthouse"].map(t=><option key={t}>{t}</option>)}
-                        </select>
-                      </div>
-                    </div>
-                    <div className="fg admin-fg"><label htmlFor="admin-listing-rooms">Rooms & Facilities</label><input id="admin-listing-rooms" placeholder="3 Bed · 2 Bath" value={admListF.rooms} onChange={e=>setAdmListF({...admListF,rooms:e.target.value})}/></div>
-                    <div className="fg admin-fg"><label htmlFor="admin-listing-tags">Tags (comma-separated)</label><input id="admin-listing-tags" placeholder="WiFi, Pool, Parking" value={admListF.tags} onChange={e=>setAdmListF({...admListF,tags:e.target.value})}/></div>
-                    <div className="fg admin-fg"><label htmlFor="admin-listing-rules">House Rules</label><textarea id="admin-listing-rules" placeholder="No pets. 2 months deposit." value={admListF.rules} onChange={e=>setAdmListF({...admListF,rules:e.target.value})}/></div>
-                    <div style={{marginBottom:"1rem"}}>
-                      <button type="button" className="bghost" style={{color:"#C4991A",borderColor:"rgba(196,153,26,0.28)",marginBottom:"0.7rem"}} onClick={()=>admFileRef.current.click()}><Icon name="upload" /> Upload Photos & Videos</button>
-                      {admMedia.length>0 && <div className="mgrid">{admMedia.map((m,i)=>(
-                        <div key={i} className="mitem">
-                          {m.type==="image"?<img src={m.url} alt=""/>:<video src={m.url} muted loop/>}
-                          <button type="button" className="mrm" aria-label={`Remove uploaded media ${i + 1}`} onClick={()=>setAdmMedia(l=>l.filter((_,j)=>j!==i))}>✕</button>
-                          <span className="mtlbl"><Icon name="image" /></span>
-                        </div>
-                      ))}</div>}
-                    </div>
-                    <button type="submit" className="bp" style={{background:"linear-gradient(135deg,#C4991A,#e8a800)",boxShadow:"0 3px 14px rgba(196,153,26,0.3)",width:"100%",padding:"12px"}} disabled={adminListingLoading}>
-                      {adminListingLoading ? "Posting…" : <><Icon name="home" /> Post & Auto-Boost <Icon name="arrowRight" /></>}
-                    </button>
-                  </form>
-                </div>}
-
-                {/* SETTINGS */}
-                {adTab==="settings" && <form className="atab" onSubmit={event=>{event.preventDefault();msg("✅ Settings saved!","ok");}}>
-                  <h3>Site Settings</h3><p className="sub">Control platform-wide behaviour, pricing, and moderation.</p>
-                  <div className="divlbl"><span style={{color:"#C4991A"}}>Pricing</span></div>
-                  <div className="frow">
-                    <div className="fg admin-fg"><label htmlFor="setting-boost-fee">Boost Fee (KES)</label><input id="setting-boost-fee" type="number" value={settings.boostFee} readOnly /></div>
-                    <div className="fg admin-fg"><label htmlFor="setting-unlock-fee">Unlock Fee (KES)</label><input id="setting-unlock-fee" type="number" value={settings.unlockFee} readOnly /></div>
-                  </div>
-                  <p className="paynote">M-PESA prices are set by the server using PROPERTY_BOOST_FEE_KES and PROPERTY_UNLOCK_FEE_KES.</p>
-                  <div className="divlbl"><span style={{color:"#C4991A"}}>Moderation</span></div>
-                  <div className="toggle-row">
-                    <div className="toggle-info">
-                      <div className="toggle-label">Require Admin Approval for New Listings</div>
-                      <div className="toggle-desc">When ON, all new listings must be approved before going live.</div>
-                    </div>
-                    <button type="button" className="toggle" role="switch" aria-checked={settings.requireApproval} aria-label="Require admin approval for new listings" style={{background:settings.requireApproval?"#C4991A":"rgba(255,255,255,0.1)"}} onClick={()=>setSettings(s=>({...s,requireApproval:!s.requireApproval}))}>
-                      <div className="toggle-knob" style={{left:settings.requireApproval?"24px":"3px"}}/>
-                    </button>
-                  </div>
-                  <div className="mod-notice">
-                    <p><Icon name="shield" /> Content Moderation (Always Active)</p>
-                    <p>Automatic profanity and inappropriate content filter runs on all text inputs. Listings with banned words are automatically blocked. {BANNED.length} banned terms monitored continuously.</p>
-                  </div>
-                  <button type="submit" className="bp" style={{background:"linear-gradient(135deg,#C4991A,#e8a800)",boxShadow:"0 3px 14px rgba(196,153,26,0.3)"}}>Save Settings →</button>
-                </form>}
-
-                {/* ACTIVITY LOG */}
-                {adTab==="activity" && <AdminActivityLog />}
-                {adTab==="availability-reports" && <AdminAvailabilityReports />}
-                {adTab==="quality-review" && (
-                  <AdminListingQualityReview
-                    onView={openProperty}
-                    onTakeOffline={async id => {
-                      await updatePropertyStatusApi(id, "HIDDEN");
-                      void refreshProperties();
-                      msg("Listing taken offline for admin review.", "warn");
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-          </div>
+      {activeTab === "landlord" && user?.role === "landlord" && (
+        <Landlord
+          user={user}
+          landFirstName={landFirstName}
+          setLdTab={setLdTab}
+          ldTab={ldTab}
+          myProps={myProps}
+          myAvailable={myAvailable}
+          myTaken={myTaken}
+          myBoosted={myBoosted}
+          myPending={myPending}
+          myAvailabilityDue={myAvailabilityDue}
+          myListingsNeedingDetails={myListingsNeedingDetails}
+          myBoostsExpiring={myBoostsExpiring}
+          confirmAvailability={confirmAvailability}
+          availabilityConfirmingId={availabilityConfirmingId}
+          beginEditProperty={beginEditProperty}
+          openPropertyPayment={openPropertyPayment}
+          activeTenancyLoading={activeTenancyLoading}
+          activeTenancyError={activeTenancyError}
+          loadActiveLandlordBookings={loadActiveLandlordBookings}
+          activeLandlordBookings={activeLandlordBookings}
+          renderCompletionControls={renderCompletionControls}
+          renderTerminationControls={renderTerminationControls}
+          bookingConflictId={bookingConflictId}
+          landlordLoading={landlordLoading}
+          landlordError={landlordError}
+          landlordBookings={landlordBookings}
+          handleApproveBooking={handleApproveBooking}
+          handleRejectBooking={handleRejectBooking}
+          landlordBookingsPagination={landlordBookingsPagination}
+          loadLandlordBookings={loadLandlordBookings}
+          profileForm={profileForm}
+          setProfileForm={setProfileForm}
+          profileSaving={profileSaving}
+          saveProfile={saveProfile}
+          fileRef={fileRef}
+          dragOv={dragOv}
+          setDragOv={setDragOv}
+          handleFiles={handleFiles}
+          pendMedia={pendMedia}
+          setPendMedia={setPendMedia}
+          releaseMediaPreviews={releaseMediaPreviews}
+          editingProperty={editingProperty}
+          setEditingProperty={setEditingProperty}
+          form={form}
+          setForm={setForm}
+          formInvalid={formInvalid}
+          setFormInvalid={setFormInvalid}
+          formError={formError}
+          setFormError={setFormError}
+          cwarn={cwarn}
+          setCwarn={setCwarn}
+          propLoading={propLoading}
+          addProp={addProp}
+          emptyPropertyForm={emptyPropertyForm}
+          amenityOptions={amenityOptions}
+          externalTenancyFor={externalTenancyFor}
+          externalLeaseTermEndsAt={externalLeaseTermEndsAt}
+          externalLeaseEndLabel={externalLeaseEndLabel}
+          externalDateLabel={externalDateLabel}
+          currentTime={currentTime}
+          markTaken={markTaken}
+          markAvailable={markAvailable}
+          propertyStatusUpdatingId={propertyStatusUpdatingId}
+          settings={settings}
+          deleteProp={deleteProp}
+        />
+      )}
+      {activeTab === "landlord" && !user && (
+        <div className="page access-required-page">
+          <h2>
+            Landlord Dashboard
+          </h2>
+          <p>Log in to manage your listings.</p>
+          <button className="bp" onClick={() => setAuthModal("landlord")}>Login / Sign Up Free →</button>
         </div>
       )}
-      {activeTab==="admin" && !user && <div className="page" style={{textAlign:"center",padding:"5rem 2rem"}}>
-        <h2 style={{fontFamily:"Cormorant Garamond,serif",fontSize:"2rem",marginBottom:"1rem"}}>Admin Access Required</h2>
-        <p style={{color:"#bbb",marginBottom:"1.5rem"}}>Restricted to administrators only.</p>
-        <button className="bp" onClick={()=>setAuthModal("admin")}>Admin Login →</button>
-      </div>}
+
+      {/* ─── ADMIN PANEL ─── */}
+      {activeTab === "admin" && (
+        <Admin
+          user={user}
+          setAuthModal={setAuthModal}
+          adTab={adTab}
+          setAdTab={setAdTab}
+          propertiesLoading={propertiesLoading}
+          propertiesError={propertiesError}
+          adminPropertyStats={adminPropertyStats}
+          adminUsersLoading={adminUsersLoading}
+          adminUsersError={adminUsersError}
+          adminUserCounts={adminUserCounts}
+          adminPropertyStatusReady={adminPropertyStatusReady}
+          adminPropertySetComplete={adminPropertySetComplete}
+          flagged={flagged}
+          pending={pending}
+          taken={taken}
+          activeAnns={activeAnns}
+          props={props}
+          landlords={landlords}
+          tenants={tenants}
+          anns={anns}
+          setAnns={setAnns}
+          approveProp={approveProp}
+          flagProp={flagProp}
+          deleteProp={deleteProp}
+          externalTenancyFor={externalTenancyFor}
+          externalLeaseEndLabel={externalLeaseEndLabel}
+          resolveLegacyOccupancy={resolveLegacyOccupancy}
+          propertyStatusUpdatingId={propertyStatusUpdatingId}
+          toggleAdminUserStatus={toggleAdminUserStatus}
+          deleteAdminUser={deleteAdminUser}
+          setConfModal={setConfModal}
+          annF={annF}
+          setAnnF={setAnnF}
+          postAnn={postAnn}
+          annLoading={annLoading}
+          admFileRef={admFileRef}
+          handleFiles={handleFiles}
+          admMedia={admMedia}
+          setAdmMedia={setAdmMedia}
+          admListF={admListF}
+          setAdmListF={setAdmListF}
+          adminPostListing={adminPostListing}
+          adminListingLoading={adminListingLoading}
+          settings={settings}
+          setSettings={setSettings}
+          bannedWords={BANNED}
+          msg={msg}
+          openProperty={openProperty}
+          updatePropertyStatusApi={updatePropertyStatusApi}
+          refreshProperties={refreshProperties}
+          adminBookings={adminBookings}
+          adminBookingsLoading={adminBookingsLoading}
+          adminBookingsError={adminBookingsError}
+          adminBookingsPagination={adminBookingsPagination}
+          loadAdminBookings={loadAdminBookings}
+          completionLoadingId={completionLoadingId}
+          requestResolveBooking={requestResolveBooking}
+          requestResolveEarlyTermination={requestResolveEarlyTermination}
+          requestCloseTestBooking={requestCloseTestBooking}
+          requestMarkTestBooking={requestMarkTestBooking}
+        />
+      )}
 
       {/* ─── GUIDE ─── */}
       {tab==="guide" && <div className="page">
@@ -3131,13 +2340,13 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       {/* ─── PAYMENT MODAL ─── */}
       {payModal && (
         <Modal dialogRef={modalRef} labelledBy="property-payment-title" className="pay" onBackdropClick={() => !payLoading && setPayModal(null)}>
-            <button className="mclose" aria-label="Close payment" style={{position:"static",float:"right",marginBottom:"0.4rem"}} onClick={()=>!payLoading && setPayModal(null)} disabled={payLoading}>✕</button>
-            <div style={{fontSize:"2.4rem",marginBottom:"0.4rem"}}><Icon name={payModal.type==="boost" ? "star" : "unlock"} /></div>
-            <h2 id="property-payment-title" style={{fontFamily:"Cormorant Garamond,serif",fontSize:"1.5rem",fontWeight:700,marginBottom:"0.25rem"}}>{payModal.type==="boost"?"Boost Your Listing":"Unlock This Listing"}</h2>
-            <p style={{color:"#777",fontSize:"0.84rem",marginBottom:"0.8rem",lineHeight:1.6}}>{payModal.type==="boost"?"Feature this approved listing in search results for 30 days.":"Reveal the full property location and landlord contact details."}</p>
+            <button className="mclose payment-modal-close" aria-label="Close payment" onClick={()=>!payLoading && setPayModal(null)} disabled={payLoading}>✕</button>
+            <div className="payment-modal-icon"><Icon name={payModal.type==="boost" ? "star" : "unlock"} /></div>
+            <h2 id="property-payment-title" className="payment-modal-title">{payModal.type==="boost"?"Boost Your Listing":"Unlock This Listing"}</h2>
+            <p className="payment-modal-description">{payModal.type==="boost"?"Feature this approved listing in search results for 30 days.":"Reveal the full property location and landlord contact details."}</p>
             <div className="payamt">{KES(payModal.amount || (payModal.type==="boost" ? settings.boostFee : settings.unlockFee))} <small>KES</small></div>
             {!payModal.hasStkPush && (
-              <div className="fg" style={{textAlign:"left",marginTop:"1rem"}}>
+              <div className="fg payment-phone-field">
                 <label htmlFor="property-payment-phone">M-PESA phone number</label>
                 <input
                   id="property-payment-phone"
@@ -3170,7 +2379,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
         <Modal dialogRef={modalRef} labelledBy="confirmation-title" className="conf" onBackdropClick={() => setConfModal(null)}>
             <div style={{fontSize:"2.3rem",marginBottom:"0.7rem"}}><Icon name={confModal.type==="ban" ? "shield" : confModal.type==="completion" ? "checkCircle" : "trash"} /></div>
             <h2 id="confirmation-title" style={{fontFamily:"Cormorant Garamond,serif",fontSize:"1.4rem",fontWeight:700,marginBottom:"0.5rem"}}>{confModal.title}</h2>
-            <p style={{fontSize:"0.81rem",color:"#777",lineHeight:1.6}}>{confModal.msg2}</p>
+            <p style={{fontSize:"0.81rem",color:"var(--text-muted)",lineHeight:1.6}}>{confModal.msg2}</p>
             {confModal.terminationAction === "REQUEST" && (
               <div className="fg" style={{textAlign:"left",marginTop:"1rem"}}>
                 <label htmlFor="early-termination-reason">Reason for requesting early termination</label>

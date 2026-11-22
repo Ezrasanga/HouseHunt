@@ -16,7 +16,22 @@ function errorMessage(error) {
 	return error.response?.data?.message || error.message || "Unable to load properties.";
 }
 
-export default function useProperties({ limit = 12, query = {} } = {}) {
+async function getPropertyResults(queryKey, limit, loadAll) {
+	const params = JSON.parse(queryKey);
+	const firstPage = await getProperties({ ...params, limit });
+
+	if (!loadAll || !firstPage.pagination?.hasNextPage) return firstPage;
+
+	const properties = [...firstPage.properties];
+	for (let page = firstPage.pagination.page + 1; page <= firstPage.pagination.totalPages; page += 1) {
+		const result = await getProperties({ ...params, limit, page });
+		properties.push(...result.properties);
+	}
+
+	return { ...firstPage, properties };
+}
+
+export default function useProperties({ limit = 12, query = {}, loadAll = false } = {}) {
 	const [properties, setProperties] = useState([]);
 	const [pagination, setPagination] = useState(null);
 	const [loading, setLoading] = useState(true);
@@ -27,7 +42,7 @@ export default function useProperties({ limit = 12, query = {} } = {}) {
 		setLoading(true);
 		setError("");
 		try {
-			const result = await getProperties({ ...JSON.parse(queryKey), limit });
+			const result = await getPropertyResults(queryKey, limit, loadAll);
 			setProperties(result.properties);
 			setPagination(result.pagination);
 			return result;
@@ -37,14 +52,14 @@ export default function useProperties({ limit = 12, query = {} } = {}) {
 		} finally {
 			setLoading(false);
 		}
-	}, [limit, queryKey]);
+	}, [limit, loadAll, queryKey]);
 
 	useEffect(() => {
 		let active = true;
 		const timer = window.setTimeout(() => {
 			setLoading(true);
 			setError("");
-			getProperties({ ...JSON.parse(queryKey), limit })
+			getPropertyResults(queryKey, limit, loadAll)
 			.then(result => {
 				if (active) {
 					setProperties(result.properties);
@@ -63,7 +78,7 @@ export default function useProperties({ limit = 12, query = {} } = {}) {
 			active = false;
 			window.clearTimeout(timer);
 		};
-	}, [limit, queryKey]);
+	}, [limit, loadAll, queryKey]);
 
 	const loadProperty = useCallback(async id => {
 		try {

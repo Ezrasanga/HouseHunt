@@ -40,7 +40,7 @@ export default function PropertyCard({ p, onView, user, onDel, isFavorite = fals
         <div className="tags">{p.tags.slice(0, 3).map(t => <span key={t} className="tag">{t}</span>)}</div>
         <div className="pfoot">
           <Button className="pvbtn" onClick={() => onView(p)}>View Details →</Button>
-          <Button title={isFavorite ? "Remove saved home" : "Save home"} className={`pfavbtn${isFavorite ? " saved" : ""}`} onClick={() => onToggleFavorite?.(p.id)} aria-label={isFavorite ? `Remove ${p.title} from saved homes` : `Save ${p.title}`} aria-pressed={isFavorite}>{isFavorite ? "♥" : "♡"}</Button>
+          <Button title={isFavorite ? "Remove saved home" : "Save home"} className={`pfavbtn${isFavorite ? " saved" : ""}`} onClick={() => onToggleFavorite?.(p.id)} aria-label={isFavorite ? `Remove ${p.title} from saved homes` : `Save ${p.title}`} aria-pressed={isFavorite}><Icon name={isFavorite ? "heartFilled" : "heart"} /></Button>
           {canDel && <Button className="pdbtn" title="Delete property" onClick={e => { e.stopPropagation(); onDel(p.id); }} aria-label={`Delete ${p.title}`}><Icon name="trash" /></Button>}
         </div>
       </div>

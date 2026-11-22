@@ -4,14 +4,16 @@ import * as listingQualityController from '../controllers/listingQualityControll
 import { authenticate } from '../middleware/authenticate.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { authorize } from '../middleware/authorize.js';
+import { AUTH_COOKIE_NAME } from '../utils/authCookie.js';
 
 const router = express.Router();
 
 const optionalAuth = async (req, res, next) => {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const hasSessionCookie = Boolean(req.cookies?.[AUTH_COOKIE_NAME]);
 
-  if (!token) {
+  if (!token && !hasSessionCookie) {
     return next();
   }
 

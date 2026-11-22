@@ -1,0 +1,20 @@
+{
+  "name": "HouseHunt Kenya — Find Your Next Home",
+  "short_name": "HouseHunt",
+  "description": "Find verified rental homes in Nairobi, Mombasa, Kisumu and across Kenya with instant M-PESA contact unlocks.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F9F9F6",
+  "theme_color": "#C04419",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["lifestyle", "utilities", "business"]
+}
+

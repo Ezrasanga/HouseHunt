@@ -8,7 +8,7 @@ export default function PropertyActions({ canManage, liveProp, markTaken, markAv
   return (
     <div className="vsec">
       <h4><Icon name="home" /> Listing Availability</h4>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div className="property-actions">
         {isLandlord && liveProp.status === "available" && (
           <button className="bver" onClick={() => { markTaken(liveProp.id); setSelProp(null); }}>
             <Icon name="home" /> Record external tenancy

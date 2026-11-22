@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Icon from "../common/Icon";
+import NotificationCenter from "../common/NotificationCenter";
+import ThemeToggle from "../common/ThemeToggle";
 
 export default function Navbar({ tab, setTab, user, logout, setAuthModal, onChangePassword, favoritesCount = 0 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -55,6 +57,8 @@ export default function Navbar({ tab, setTab, user, logout, setAuthModal, onChan
         )}
       </nav>
       <div className="hdr-actions">
+        <NotificationCenter onNavigate={setTab} />
+        <ThemeToggle />
         {user ? (
           <div className="userpill">
             <div className={`uav${user.role === "admin" ? " adm" : ""}`}>{user.role === "admin" ? "A" : user.data.name[0]}</div>
@@ -67,8 +71,8 @@ export default function Navbar({ tab, setTab, user, logout, setAuthModal, onChan
             <button className="admin-login-link" onClick={() => setAuthModal("admin")}>
               <Icon name="shield" /> Admin
             </button>
-            <button className="bghost" style={{ fontSize: "0.74rem", padding: "5px 12px" }} onClick={() => setAuthModal("tenant")}>Tenant Login</button>
-            <button className="bp" style={{ fontSize: "0.74rem", padding: "5px 12px" }} onClick={() => setAuthModal("landlord")}>Landlord Login</button>
+            <button className="nav-btn-ghost" onClick={() => setAuthModal("tenant")}>Tenant Login</button>
+            <button className="nav-btn-primary" onClick={() => setAuthModal("landlord")}>Landlord Login</button>
           </>
         )}
       </div>

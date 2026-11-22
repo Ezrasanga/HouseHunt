@@ -15,6 +15,7 @@ import {
   updateProperty,
   updatePropertyStatus,
 } from '../services/propertyService.js';
+import { AUTH_COOKIE_NAME } from '../utils/authCookie.js';
 
 const originalPropertyFindById = Property.findById;
 const originalPropertyFindByIdAndUpdate = Property.findByIdAndUpdate;
@@ -126,6 +127,49 @@ test('availability confirmation route is registered for landlords', () => {
   assert.equal(route.route.stack.length, 3);
 });
 
+test('property listing authenticates the existing session cookie when present', async () => {
+  const route = propertyRouter.stack.find(layer => layer.route?.path === '/');
+  const optionalAuth = route.route.stack[0].handle;
+  let statusCode;
+  let nextCalled = false;
+  const res = {
+    status(code) {
+      statusCode = code;
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+
+  await optionalAuth(
+    {
+      method: 'GET',
+      headers: {},
+      cookies: { [AUTH_COOKIE_NAME]: 'invalid-session-token' },
+    },
+    res,
+    () => { nextCalled = true; }
+  );
+
+  assert.equal(statusCode, 401);
+  assert.equal(nextCalled, false);
+});
+
+test('property listing remains accessible without authentication', async () => {
+  const route = propertyRouter.stack.find(layer => layer.route?.path === '/');
+  const optionalAuth = route.route.stack[0].handle;
+  let nextCalled = false;
+
+  await optionalAuth(
+    { method: 'GET', headers: {}, cookies: {} },
+    {},
+    () => { nextCalled = true; }
+  );
+
+  assert.equal(nextCalled, true);
+});
+
 test('public property search applies location, bedroom, and amenity filters and preserves pagination', async () => {
   const captured = mockPropertyList({ total: 13 });
 
@@ -175,6 +219,16 @@ test('public property search supports newest sorting and validates filter values
     listProperties({ bedrooms: '1.5' }),
     error => error.status === 400
   );
+});
+
+test('landlord property lists are owner-scoped and admin property lists include all statuses', async () => {
+  const adminList = mockPropertyList({ total: 2 });
+  await listProperties({}, { id: 'admin-1', role: 'ADMIN' });
+  assert.deepEqual(adminList.filter, {});
+
+  const landlordList = mockPropertyList({ total: 1 });
+  await listProperties({}, { id: 'landlord-1', role: 'LANDLORD' });
+  assert.deepEqual(landlordList.filter, { owner: 'landlord-1' });
 });
 
 test('property media can only reference Cloudinary uploads owned by the listing owner', async () => {

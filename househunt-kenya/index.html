@@ -2,9 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem("househunt_theme");
+          var theme = savedTheme === "dark" || savedTheme === "light"
+            ? savedTheme
+            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.setAttribute("data-theme", "light");
+          document.documentElement.style.colorScheme = "light";
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>househunt-kenya</title>
+    <meta name="theme-color" content="#C04419" />
+    <meta name="description" content="HouseHunt Kenya — Find verified rental homes in Nairobi, Mombasa, Kisumu and across Kenya with instant M-PESA contact unlocks." />
+    <link rel="manifest" href="/manifest.json" />
+    <meta property="og:title" content="HouseHunt Kenya — Verified Homes &amp; Rentals" />
+    <meta property="og:description" content="Discover verified bedsitters, apartments, and houses across Kenya. No advance viewing fees." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/favicon.svg" />
+    <title>HouseHunt Kenya — Verified Homes &amp; Rentals</title>
   </head>
   <body>
     <div id="root"></div>
