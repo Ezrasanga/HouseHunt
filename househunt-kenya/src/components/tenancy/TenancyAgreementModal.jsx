@@ -43,7 +43,7 @@ export default function TenancyAgreementModal({ booking, onClose }) {
             <Icon name="checkCircle" />
             <div>
               <h2 id="agreement-title">Standard Residential Tenancy Agreement</h2>
-              <p>HouseHunt Kenya · Legal Agreement Framework (Laws of Kenya)</p>
+              <p>HABITATIONVIEW CONNECT 💫 · Legal Agreement Framework (Laws of Kenya)</p>
             </div>
           </div>
           <div className="tmh-actions">
@@ -146,7 +146,7 @@ export default function TenancyAgreementModal({ booking, onClose }) {
               </div>
             </div>
             <div className="tenancy-stamp">
-              Verified through HouseHunt Kenya Digital Tenancy System · Timestamp: {new Date().toISOString()}
+              Verified through HABITATIONVIEW CONNECT 💫 Digital Tenancy System · Timestamp: {new Date().toISOString()}
             </div>
           </div>
         </div>

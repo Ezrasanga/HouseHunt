@@ -1,4 +1,4 @@
-export const APP_NAME = "HouseHunt Kenya";
+export const APP_NAME = "HABITATIONVIEW CONNECT 💫";
 
 export const APP_VERSION = "1.0.0";
 

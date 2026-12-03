@@ -1,4 +1,4 @@
-# HouseHunt Kenya - Backend (scaffold)
+# HABITATIONVIEW CONNECT - Backend (scaffold)
 
 This folder contains a minimal Express + Mongoose backend scaffold.
 
@@ -84,12 +84,12 @@ Open requests and disputes are shown in both parties' booking views; there is no
 separate email or push-notification delivery.
 Booking approval marks a listing taken only after the landlord confirms the
 arrangement with the tenant. A pending tenant request does not reserve the
-property. For an arrangement made outside HouseHunt, the landlord must record
+property. For an arrangement made outside HABITATIONVIEW CONNECT, the landlord must record
 the tenant name, move-in date, and lease duration when marking an available
 listing taken with `PATCH /api/properties/:id/status`. The details are retained
 in the property's external tenancy history and are not exposed in public listing
 responses. After the recorded lease term ends, the landlord must explicitly
-confirm the property is vacant before marking it available. Active HouseHunt
+confirm the property is vacant before marking it available. Active HABITATIONVIEW CONNECT
 bookings and external tenancies cannot be bypassed by a direct status change.
 Admins can take listings offline, but availability must be resolved through
 the active booking or external tenancy; corrections to legacy occupancy require
@@ -103,7 +103,7 @@ availability was checked. Listings that have not been confirmed show that
 status explicitly; booking completion or admin status changes do not count as a
 landlord confirmation.
 
-Tenants signed in to HouseHunt can report an approved listing that is still
+Tenants signed in to HABITATIONVIEW CONNECT can report an approved listing that is still
 shown as available but may no longer be available. Reports are submitted with
 `POST /api/availability-reports/properties/:propertyId`, and an admin can
 review the queue with `GET /api/availability-reports` and close a report with
@@ -113,7 +113,7 @@ the same tenant for the same listing are blocked. Reports are recorded for
 admin review and never change a property's availability automatically.
 
 Tenants and landlords coordinate tenancy arrangements directly with each
-other. HouseHunt records interest and listing status; it does not verify
+other. HABITATIONVIEW CONNECT records interest and listing status; it does not verify
 arrangements, collect landlord payments, or provide refunds.
 
 ## Listing quality review
@@ -180,3 +180,35 @@ Set `SMTP_SECURE=true` for SMTP providers requiring implicit TLS (commonly port
 465); use `false` for STARTTLS providers (commonly port 587). The reset link is
 single-use and expires after 30 minutes. Reset requests always return a generic
 response to avoid disclosing whether an email address has an account.
+
+## HTTP security and request limits
+
+The API uses Helmet security headers, including a restrictive CSP for API
+responses. HSTS is enabled only when `NODE_ENV=production`; local development
+does not receive HSTS. Production must configure `CORS_ORIGINS` as a
+comma-separated list of exact frontend origins (for example
+`https://app.example.com`) or set `FRONTEND_URL`. Development additionally
+allows the local Vite origins.
+
+By default, the server does not trust forwarded IP or protocol headers. When
+running behind a reverse proxy, set `TRUST_PROXY` to the exact proxy IP
+addresses/subnets or supported Express proxy names that are actually in front
+of the application. Do not use wildcard or hop-count values. Configure the
+proxy to overwrite/append forwarded headers correctly. Production auth cookies
+are always `Secure`, `HttpOnly`, and `SameSite=None`; non-production cookies
+use `SameSite=Lax`.
+
+Default per-IP rate limits share a 15-minute window and can be changed through
+`RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT` (600), `REGISTER_RATE_LIMIT` (5),
+`LOGIN_RATE_LIMIT` (10), `PASSWORD_RESET_RATE_LIMIT` (5),
+`STK_PUSH_RATE_LIMIT` (5), `STK_QUERY_RATE_LIMIT` (300), and
+`UPLOAD_RATE_LIMIT` (30). The public Daraja callback is excluded from API
+rate-limiting so provider retries are not blocked. The upload endpoint still
+accepts one media file up to 50 MB; URL-encoded bodies are limited to 32 KB and
+JSON bodies to 1 MB.
+
+The default rate-limit store is process-local. Multi-instance production
+deployments must configure a shared rate-limit store or enforce equivalent
+limits at the trusted edge; otherwise each instance has an independent
+counter. Do not configure proxy trust until the actual proxy addresses and
+header behavior are known.

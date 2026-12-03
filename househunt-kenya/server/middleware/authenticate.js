@@ -20,7 +20,7 @@ export async function authenticate(req, res, next) {
         success: false,
         message: 'A valid same-site request header is required',
         data: null,
-        errors: [{ field: 'x-househunt-request', message: 'Cookie-authenticated state changes require the HouseHunt request header' }],
+        errors: [{ field: 'x-househunt-request', message: 'Cookie-authenticated state changes require the X-HouseHunt-Request header' }],
       });
     }
 

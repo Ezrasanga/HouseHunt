@@ -68,7 +68,7 @@ export default function Home({
         </div>
       </div>
 
-      <div className="home-trust" aria-label="Why use HouseHunt Kenya">
+      <div className="home-trust" aria-label="Why use HABITATIONVIEW CONNECT 💫">
         <div className="trust-item">
           <Icon name="checkCircle" />
           <div>

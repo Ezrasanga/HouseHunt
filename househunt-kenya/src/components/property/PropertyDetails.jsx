@@ -29,7 +29,7 @@ export default function PropertyDetails({
 
   const shareOnWhatsApp = () => {
     const url = window.location.href;
-    const text = `Check out this home on HouseHunt Kenya:\n*${liveProp.title}*\n📍 Location: ${liveProp.location}\n💰 Rent: ${KES(liveProp.rent)}/mo\n\nView here: ${url}`;
+    const text = `Check out this home on HABITATIONVIEW CONNECT 💫:\n*${liveProp.title}*\n📍 Location: ${liveProp.location}\n💰 Rent: ${KES(liveProp.rent)}/mo\n\nView here: ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
@@ -37,7 +37,7 @@ export default function PropertyDetails({
     const phone = liveProp.contact?.whatsapp || liveProp.contact?.phone;
     if (!phone) return;
     const cleanPhone = phone.replace(/[^0-9]/g, "");
-    const text = `Hello! I saw your listing for "${liveProp.title}" on HouseHunt Kenya and would like to schedule a physical viewing. What days and times work best for you?`;
+    const text = `Hello! I saw your listing for "${liveProp.title}" on HABITATIONVIEW CONNECT 💫 and would like to schedule a physical viewing. What days and times work best for you?`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, "_blank");
   };
   const submitAvailabilityReport = async event => {
@@ -84,7 +84,7 @@ export default function PropertyDetails({
       <div className="scam-shield-banner" role="note" aria-label="Security warning">
         <div className="ssb-icon"><Icon name="shield" /></div>
         <div className="ssb-text">
-          <strong>HouseHunt Kenya Safety Guarantee:</strong> Never send viewing fees, reservations, or security deposits via M-PESA before physically visiting the property and verifying the landlord or caretaker.
+          <strong>HABITATIONVIEW CONNECT 💫 Safety Guarantee:</strong> Never send viewing fees, reservations, or security deposits via M-PESA before physically visiting the property and verifying the landlord or caretaker.
         </div>
       </div>
 

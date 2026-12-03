@@ -35,7 +35,7 @@ export default function Navbar({ tab, setTab, user, logout, setAuthModal, onChan
 
   return (
     <header className="hdr">
-      <button className="logo" type="button" aria-label="HouseHunt Kenya home" onClick={() => navigateTo("home")}>House<em>Hunt</em> Kenya</button>
+      <button className="logo" type="button" aria-label="HABITATIONVIEW CONNECT 💫 home" onClick={() => navigateTo("home")}>HABITATIONVIEW CONNECT <span aria-hidden="true">💫</span></button>
       <button
         className={`mobile-nav-toggle${mobileOpen ? " is-open" : ""}`}
         type="button"

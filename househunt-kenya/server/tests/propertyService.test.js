@@ -554,7 +554,7 @@ test('landlord can add a record to an untracked occupied external tenancy', asyn
   assert.equal(result.property.externalTenancies[0].tenantName, 'Existing External Tenant');
 });
 
-test('landlord cannot mark a listing taken while a HouseHunt tenancy is approved', async () => {
+test('landlord cannot mark a listing taken while a HABITATIONVIEW CONNECT tenancy is approved', async () => {
   const property = {
     _id: 'external-property',
     owner: 'landlord-1',

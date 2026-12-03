@@ -430,12 +430,12 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       admin: "Admin Dashboard",
     };
     document.title = notFound
-      ? "Page Not Found | HouseHunt Kenya"
+      ? "Page Not Found | HABITATIONVIEW CONNECT 💫"
       : propertyId && selProp
-        ? `${selProp.title} | HouseHunt Kenya`
+        ? `${selProp.title} | HABITATIONVIEW CONNECT 💫`
         : authMode
-          ? `${authMode === "register" ? "Create Account" : authMode === "reset" ? "Reset Password" : "Sign In"} | HouseHunt Kenya`
-          : `${titles[tab] || "HouseHunt Kenya"} | HouseHunt Kenya`;
+          ? `${authMode === "register" ? "Create Account" : authMode === "reset" ? "Reset Password" : "Sign In"} | HABITATIONVIEW CONNECT 💫`
+          : `${titles[tab] || "HABITATIONVIEW CONNECT 💫"} | HABITATIONVIEW CONNECT 💫`;
   }, [authMode, notFound, propertyId, selProp, tab]);
 
   useEffect(() => {
@@ -814,7 +814,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
   };
   const shareProperty = async property => {
     const url = new URL(`/property/${encodeURIComponent(property.id)}`, window.location.origin).toString();
-    const shareData = { title: property.title, text: `Take a look at ${property.title} on HouseHunt Kenya.`, url };
+    const shareData = { title: property.title, text: `Take a look at ${property.title} on HABITATIONVIEW CONNECT 💫.`, url };
     try {
       if (navigator.share) {
         await navigator.share(shareData);
@@ -855,7 +855,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       type: "external-tenancy",
       propertyId: id,
       title: "Record an external tenancy?",
-      msg2: "Use this for a tenancy arranged outside HouseHunt. The listing will be marked or remain taken, and the tenant name and lease term recorded privately for you and admins. Active HouseHunt bookings cannot be replaced with an external record.",
+      msg2: "Use this for a tenancy arranged outside HABITATIONVIEW CONNECT. The listing will be marked or remain taken, and the tenant name and lease term recorded privately for you and admins. Active HABITATIONVIEW CONNECT bookings cannot be replaced with an external record.",
       confirmLabel: "Record tenancy & mark taken",
       onConfirm: async () => {
         const formData = externalTenancyFormRef.current;
@@ -893,7 +893,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       type: "external-vacancy",
       propertyId: id,
       title: "Confirm the property is vacant?",
-      msg2: "Confirm that the recorded external tenancy has ended and the property is physically vacant. HouseHunt will keep the tenancy record and mark the listing available.",
+      msg2: "Confirm that the recorded external tenancy has ended and the property is physically vacant. HABITATIONVIEW CONNECT will keep the tenancy record and mark the listing available.",
       confirmLabel: "Confirm vacant & mark available",
       onConfirm: async () => {
         setPropertyStatusUpdatingId(id);
@@ -916,7 +916,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       type: "admin-vacancy",
       propertyId: id,
       title: "Resolve an untracked occupied listing?",
-      msg2: "Use this only after confirming there is no active HouseHunt booking and the property is physically vacant. The server blocks this correction while an active booking or external tenancy remains.",
+      msg2: "Use this only after confirming there is no active HABITATIONVIEW CONNECT booking and the property is physically vacant. The server blocks this correction while an active booking or external tenancy remains.",
       confirmLabel: "Confirm vacant & reopen listing",
       onConfirm: async () => {
         setPropertyStatusUpdatingId(id);
@@ -1758,7 +1758,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
       ) : (
       <main id="main-content" ref={mainRef}>
       {tab !== "home" && <h1 className="sr-only" tabIndex={-1}>
-        {tab === "guide" ? "How HouseHunt Kenya Works" : tab === "tenant" ? "Find a Home" : tab === "saved" ? "Saved Homes" : tab === "landlord" ? "Landlord Dashboard" : "Admin Dashboard"}
+        {tab === "guide" ? "How HABITATIONVIEW CONNECT 💫 Works" : tab === "tenant" ? "Find a Home" : tab === "saved" ? "Saved Homes" : tab === "landlord" ? "Landlord Dashboard" : "Admin Dashboard"}
       </h1>}
       {/* ANN BAR */}
       {tenantAnnouncements.length>0 && tab!=="admin" && (
@@ -2038,16 +2038,16 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
 
       {/* ─── GUIDE ─── */}
       {tab==="guide" && <div className="page">
-        <div className="sh"><div className="shey">Get Started</div><div className="shtt">How HouseHunt Kenya Works</div></div>
+        <div className="sh"><div className="shey">Get Started</div><div className="shtt">How HABITATIONVIEW CONNECT 💫 Works</div></div>
         <div className="ggrid">
           {[
             {n:"01",t:"Free Tenant Login",d:"Sign up as a tenant for free. Browse all listings with photos, videos, and property details instantly."},
             {n:"02",t:"Unlock Contacts",d:`Pay KSh ${settings.unlockFee} through a server-initiated M-PESA STK prompt to reveal the landlord's contact details and full property location. Access is granted after Daraja confirms payment.`},
             {n:"03",t:"Free Landlord Listing",d:"Landlords sign up and list properties for free with photos, videos, contact info, and social media links."},
             {n:"04",t:"Boost Your Listing",d:`Pay KSh ${settings.boostFee} through M-PESA to feature an approved available listing for 30 days. The boost is applied after Daraja confirms payment.`},
-            {n:"05",t:"Booking & Availability",d:"A booking request records interest but does not reserve a home. The landlord confirms only after arrangements are agreed; this marks the listing taken. For an agreement made outside HouseHunt, landlords record the tenant and lease dates when marking it taken, including existing untracked tenancies."},
-            {n:"06",t:"Platform Payments Only",d:"HouseHunt only processes payments for contact unlocks and optional listing boosts. Tenants and landlords coordinate all other arrangements directly."},
-            {n:"07",t:"Mark Available Again",d:"Both parties confirm completion for a HouseHunt tenancy. For an external tenancy, the landlord can confirm vacancy only after the recorded lease term ends. Admins can resolve disputed HouseHunt tenancies after review."},
+            {n:"05",t:"Booking & Availability",d:"A booking request records interest but does not reserve a home. The landlord confirms only after arrangements are agreed; this marks the listing taken. For an agreement made outside HABITATIONVIEW CONNECT, landlords record the tenant and lease dates when marking it taken, including existing untracked tenancies."},
+            {n:"06",t:"Platform Payments Only",d:"HABITATIONVIEW CONNECT only processes payments for contact unlocks and optional listing boosts. Tenants and landlords coordinate all other arrangements directly."},
+            {n:"07",t:"Mark Available Again",d:"Both parties confirm completion for a HABITATIONVIEW CONNECT tenancy. For an external tenancy, the landlord can confirm vacancy only after the recorded lease term ends. Admins can resolve disputed HABITATIONVIEW CONNECT tenancies after review."},
             {n:"08",t:"Save & Share Homes",d:"Use the heart on a listing to keep it in Saved Homes on this browser, or share its listing link with friends and family."},
           ].map(s=>(
             <div key={s.n} className="gcard">
@@ -2263,7 +2263,7 @@ export default function AppShell({ initialTab = "home", authMode = null, propert
             )}
             {(authF.mode==="login" || authF.mode==="register") && authModal!=="admin" && (
               <p className="auth-switch">
-                {authF.mode==="login" ? "New to HouseHunt?" : "Already have an account?"}
+                {authF.mode==="login" ? "New to HABITATIONVIEW CONNECT?" : "Already have an account?"}
                   <button type="button" className="auth-switch-btn" onClick={()=>switchAuthMode(authF.mode==="login"?"register":"login")}>
                   {authF.mode==="login" ? "Create one" : "Sign in"}
                 </button>

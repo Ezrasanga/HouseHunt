@@ -874,7 +874,7 @@ export default function Landlord({
                       )}
                       {p.status === "taken" && !externalTenancy && (
                         <div className="lmeta">
-                          Manage HouseHunt tenancies through Booking Requests. If there is no active booking, record the existing external tenancy here.
+                          Manage HABITATIONVIEW CONNECT tenancies through Booking Requests. If there is no active booking, record the existing external tenancy here.
                         </div>
                       )}
                     </div>

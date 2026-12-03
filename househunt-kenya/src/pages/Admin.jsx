@@ -105,7 +105,7 @@ export default function Admin({
       <div className="admin-topbar">
         <Icon name="settings" />
         <div>
-          <div className="atb-title">HouseHunt Kenya — Admin Control Centre</div>
+          <div className="atb-title">HABITATIONVIEW CONNECT 💫 — Admin Control Centre</div>
           <div className="atb-sub">Full control over listings, users, content & site settings.</div>
           <div className="admin-topbar-summary">
             <span className="admin-pill">{propertiesLoading || propertiesError ? "—" : adminPropertyStats.total} Listings</span>
@@ -146,7 +146,7 @@ export default function Admin({
             {adTab === "overview" && (
               <div className="atab">
                 <h3>Platform Overview</h3>
-                <p className="sub">Live snapshot of HouseHunt Kenya.</p>
+                <p className="sub">Live snapshot of HABITATIONVIEW CONNECT 💫.</p>
                 <div className="admin-summary-grid">
                   <div className="admin-summary-card">
                     <div className="admin-card-title">Platform health</div>

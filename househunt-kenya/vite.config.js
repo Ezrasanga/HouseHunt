@@ -6,7 +6,9 @@ export default defineConfig({
 	server: {
 		port: 5173,
 		strictPort: true,
-		allowedHosts: ["fiddling-splendor-rectified.ngrok-free.dev"],
+		allowedHosts: [
+      'calendars-intention-benefits-generator.trycloudflare.com'
+    ],
 		proxy: {
 			"/api": {
 				target: "http://localhost:5001",

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import process from 'node:process';
 
 import { authenticate } from '../middleware/authenticate.js';
 import User from '../models/User.js';
@@ -51,6 +52,34 @@ test('auth cookie is issued and cleared with matching path and security attribut
     sameSite: 'none',
     path: '/api',
   });
+});
+
+test('cookie security does not trust forwarded protocol headers and is secure in production', () => {
+  const originalEnvironment = process.env.NODE_ENV;
+  const res = {
+    req: {
+      secure: false,
+      get: () => 'https',
+    },
+    cookie(_name, _token, options) {
+      this.options = options;
+    },
+  };
+
+  try {
+    process.env.NODE_ENV = 'test';
+    setAuthCookie(res, 'test-token');
+    assert.equal(res.options.secure, false);
+
+    process.env.NODE_ENV = 'production';
+    setAuthCookie(res, 'test-token');
+    assert.equal(res.options.secure, true);
+    assert.equal(res.options.sameSite, 'none');
+    assert.equal(res.options.httpOnly, true);
+  } finally {
+    if (originalEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalEnvironment;
+  }
 });
 
 test('cookie-authenticated state changes require the custom request header', async () => {

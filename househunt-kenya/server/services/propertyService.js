@@ -744,7 +744,7 @@ export async function updatePropertyStatus(id, actor, payload = {}) {
 
     if (actor.role === 'LANDLORD') {
       throw createPropertyLifecycleError(
-        'This listing has no active external tenancy to end. Complete its active HouseHunt tenancy instead.'
+        'This listing has no active external tenancy to end. Complete its active HABITATIONVIEW CONNECT tenancy instead.'
       );
     }
     if (activeExternalTenancy(property)) {

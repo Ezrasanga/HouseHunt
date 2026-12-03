@@ -60,9 +60,9 @@ export async function sendPasswordResetEmail({ user, token }) {
   await transporter.sendMail({
     from: config.from,
     to: user.email,
-    subject: 'Reset your HouseHunt Kenya password',
-    text: `Use this link to reset your HouseHunt Kenya password. It expires in 30 minutes: ${resetUrl.href}`,
-    html: `<p>Hello,</p><p>Use the link below to reset your HouseHunt Kenya password. This link expires in 30 minutes and can only be used once.</p><p><a href="${resetUrl.href}">Reset password</a></p><p>If you did not request a password reset, you can ignore this email.</p>`,
+    subject: 'Reset your HABITATIONVIEW CONNECT password',
+    text: `Use this link to reset your HABITATIONVIEW CONNECT password. It expires in 30 minutes: ${resetUrl.href}`,
+    html: `<p>Hello,</p><p>Use the link below to reset your HABITATIONVIEW CONNECT password. This link expires in 30 minutes and can only be used once.</p><p><a href="${resetUrl.href}">Reset password</a></p><p>If you did not request a password reset, you can ignore this email.</p>`,
   });
 }
 

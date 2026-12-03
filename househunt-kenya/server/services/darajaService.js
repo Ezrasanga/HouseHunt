@@ -230,7 +230,7 @@ export async function initiateSTKPush({ amount, phone, accountReference, transac
     PhoneNumber: phone,
     CallBackURL: callbackUrl,
     AccountReference: accountReference,
-    TransactionDesc: transactionDesc || 'HouseHunt payment',
+    TransactionDesc: transactionDesc || 'HABITATIONVIEW CONNECT payment',
   };
 
   const url = `${getBaseUrl()}/mpesa/stkpush/v1/processrequest`;

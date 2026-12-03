@@ -3,12 +3,19 @@ import multer from 'multer';
 import * as uploadController from '../controllers/uploadController.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
+import { createRateLimiter } from '../middleware/rateLimiter.js';
 
 const MAX_MEDIA_SIZE = 50 * 1024 * 1024;
 const router = express.Router();
+const uploadLimiter = createRateLimiter({
+  limitEnv: 'UPLOAD_RATE_LIMIT',
+  defaultLimit: 30,
+  message: 'Too many media uploads. Please try again later.',
+  field: 'files',
+});
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_MEDIA_SIZE },
+  limits: { fileSize: MAX_MEDIA_SIZE, files: 1, fields: 10, fieldSize: 64 * 1024 },
   fileFilter(req, file, callback) {
     const supported = [
       'image/jpeg',
@@ -31,6 +38,7 @@ const upload = multer({
 
 router.post(
   '/property-media',
+  uploadLimiter,
   authenticate,
   authorize('LANDLORD', 'ADMIN'),
   upload.single('file'),

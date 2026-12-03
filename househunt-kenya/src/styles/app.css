@@ -232,12 +232,16 @@ main:focus {
 
 .logo {
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: clamp(0.95rem, 1.45vw, 1.55rem);
   font-weight: 700;
   color: var(--text);
   cursor: pointer;
   letter-spacing: 0.4px;
   padding: 0;
+  white-space: nowrap;
+}
+
+.logo span {
   white-space: nowrap;
 }
 
@@ -418,10 +422,12 @@ main:focus {
   padding: 0;
   color: var(--sand);
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: clamp(1.05rem, 1.8vw, 1.9rem);
   font-weight: 700;
   letter-spacing: 0.3px;
   cursor: pointer;
+  line-height: 1.25;
+  text-align: left;
 }
 
 .footer-logo em {
